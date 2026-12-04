@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
-import { gradCamPlusPlus } from "../src/gradcampp.js";
-import { triage } from "../src/triage.js";
+import { gradCamPlusPlus } from "../src/ml/gradcampp.js";
+import { triage } from "../src/ml/triage.js";
 const d = JSON.parse(readFileSync(process.argv[2], "utf8"));
 const feats = Float32Array.from(d.feats);
 let maxDiff = 0;

@@ -1,0 +1,56 @@
+// DermXplain build config. Adapted from the Figma Make export: Figma-only plugins removed,
+// PWA (offline service worker + install manifest) and LiteRT.js WASM copying added.
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
+import { VitePWA } from "vite-plugin-pwa";
+import { viteStaticCopy } from "vite-plugin-static-copy";
+import path from "node:path";
+
+export default defineConfig({
+  // GitHub Pages serves the app from /dermxplain/; local dev uses /
+  base: process.env.GITHUB_PAGES ? "/dermxplain/" : "/",
+  plugins: [
+    react(),
+    tailwindcss(),
+    // LiteRT.js runtime files are served from our own origin so inference works offline
+    viteStaticCopy({
+      targets: [{ src: "node_modules/@litertjs/core/wasm/*", dest: "litert-wasm" }],
+    }),
+    VitePWA({
+      registerType: "autoUpdate",
+      includeAssets: ["favicon.png", "icons/*.png", "assets/*"],
+      manifest: {
+        name: "DermXplain",
+        short_name: "DermXplain",
+        description: "Explainable, offline skin-condition decision support for Rural Health Units",
+        theme_color: "#102f43",
+        background_color: "#eff7f8",
+        display: "standalone",
+        orientation: "portrait",
+        icons: [
+          { src: "icons/icon-192.png", sizes: "192x192", type: "image/png" },
+          { src: "icons/icon-512.png", sizes: "512x512", type: "image/png" },
+          { src: "icons/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+        ],
+      },
+      workbox: {
+        // cache the app shell, the model and the WASM runtime at install: everything works offline afterwards
+        globPatterns: ["**/*.{js,css,html,png,jpg,svg,woff2,json,tflite}"],
+        globIgnores: ["litert-wasm/**"],
+        maximumFileSizeToCacheInBytes: 30 * 1024 * 1024,
+        // LiteRT.js ships 4 WASM builds (~11 MB each); the browser picks one at startup.
+        // Cache only that one, the first time it loads (the app preloads it on launch).
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.includes("/litert-wasm/"),
+            handler: "CacheFirst",
+            options: { cacheName: "litert-wasm", expiration: { maxEntries: 8 } },
+          },
+        ],
+      },
+    }),
+  ],
+  resolve: { alias: { "@": path.resolve(__dirname, "./src") } },
+  server: { port: 5173 },
+});
