@@ -495,7 +495,10 @@ plt.tight_layout(); plt.savefig(OUT / "confusion_matrix.png", dpi=200)
 
 # %%
 base_out = best.get_layer("gap").input              # 7x7x960 last conv feature map
-export_model = tf.keras.Model(best.input, [base_out, best.output])
+two_out = tf.keras.Model(best.input, [base_out, best.output])
+# Fixed batch of 1: LiteRT.js needs static shapes, and the phone analyses one photo at a time.
+fixed_in = tf.keras.Input(shape=(IMG, IMG, 3), batch_size=1, name="image")
+export_model = tf.keras.Model(fixed_in, two_out(fixed_in))
 rep_paths = val_df.sample(min(300, len(val_df)), random_state=0)["cached"].tolist()
 def rep_data():
     for p in rep_paths:
