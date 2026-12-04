@@ -251,7 +251,7 @@ const conditions = [
   {
     name: "Scabies",
     image: "scabies.jpg",
-    credit: "Photo: Michael Geary · Public domain · Wikimedia Commons",
+    credit: "Photo: Dineshkumar Nallaveerappan · CC BY-SA 4.0 · Wikimedia Commons",
     type: "Infectious",
     color: "mint",
     summary: "A contagious infestation that often causes intense itching and a pimple-like rash.",
@@ -264,7 +264,7 @@ const conditions = [
   {
     name: "Tinea",
     image: "tinea.jpg",
-    credit: "Photo: CDC / Dr. Lucille K. Georg (PHIL #2938) · Public domain",
+    credit: "Photo: Grook Da Oger · CC BY-SA 3.0 · Wikimedia Commons",
     subtitle: "Dermatophytosis",
     type: "Infectious",
     color: "blue",
@@ -288,7 +288,7 @@ const conditions = [
   {
     name: "Psoriasis",
     image: "psoriasis.jpg",
-    credit: "Photo: James Heilman, MD · CC BY-SA 3.0 · Wikimedia Commons",
+    credit: "Photo: TealComet · CC0 · Wikimedia Commons",
     type: "Inflammatory",
     color: "rose",
     summary: "A chronic immune-mediated condition that produces well-defined scaly plaques.",
@@ -301,7 +301,7 @@ const conditions = [
   {
     name: "Melanocytic nevus",
     image: "nevus.jpg",
-    credit: "Photo: National Cancer Institute · Public domain",
+    credit: "Photo: Myanmar Wik · CC BY-SA 4.0 · Wikimedia Commons",
     subtitle: "Common mole",
     type: "Benign lesion",
     color: "sand",
@@ -311,7 +311,7 @@ const conditions = [
   {
     name: "Suspicious lesion",
     image: "suspicious-lesion.jpg",
-    credit: "Photo: National Cancer Institute (melanoma) · Public domain",
+    credit: "Photo: Xavier-Júnior et al. (acral melanoma) · CC BY 4.0 · Wikimedia Commons",
     type: "Needs specialist review",
     color: "amber",
     summary: "A lesion with visual features that may need urgent specialist evaluation.",
