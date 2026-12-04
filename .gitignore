@@ -1,0 +1,12 @@
+# datasets and training outputs stay out of git (too large; licenses differ)
+data/
+outputs/
+*.zip
+*.keras
+*.h5
+__pycache__/
+.ipynb_checkpoints/
+node_modules/
+.venv/
+.DS_Store
+# exported models for the app are committed on purpose: app/public/model/*.tflite
