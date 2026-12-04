@@ -250,6 +250,8 @@ const localized = {
 const conditions = [
   {
     name: "Scabies",
+    image: "scabies.jpg",
+    credit: "Photo: Michael Geary · Public domain · Wikimedia Commons",
     type: "Infectious",
     color: "mint",
     summary: "A contagious infestation that often causes intense itching and a pimple-like rash.",
@@ -261,6 +263,8 @@ const conditions = [
   },
   {
     name: "Tinea",
+    image: "tinea.jpg",
+    credit: "Photo: CDC / Dr. Lucille K. Georg (PHIL #2938) · Public domain",
     subtitle: "Dermatophytosis",
     type: "Infectious",
     color: "blue",
@@ -273,6 +277,8 @@ const conditions = [
   },
   {
     name: "Atopic dermatitis",
+    image: "atopic-dermatitis.jpg",
+    credit: "Photo: Jambula · Public domain · Wikimedia Commons",
     subtitle: "Eczema",
     type: "Inflammatory",
     color: "lilac",
@@ -281,6 +287,8 @@ const conditions = [
   },
   {
     name: "Psoriasis",
+    image: "psoriasis.jpg",
+    credit: "Photo: James Heilman, MD · CC BY-SA 3.0 · Wikimedia Commons",
     type: "Inflammatory",
     color: "rose",
     summary: "A chronic immune-mediated condition that produces well-defined scaly plaques.",
@@ -292,6 +300,8 @@ const conditions = [
   },
   {
     name: "Melanocytic nevus",
+    image: "nevus.jpg",
+    credit: "Photo: National Cancer Institute · Public domain",
     subtitle: "Common mole",
     type: "Benign lesion",
     color: "sand",
@@ -300,6 +310,8 @@ const conditions = [
   },
   {
     name: "Suspicious lesion",
+    image: "suspicious-lesion.jpg",
+    credit: "Photo: National Cancer Institute (melanoma) · Public domain",
     type: "Needs specialist review",
     color: "amber",
     summary: "A lesion with visual features that may need urgent specialist evaluation.",
@@ -350,18 +362,120 @@ const cases = [
   },
 ];
 
+/** DermXplain mark: a shield (trust) holding a skin lesion under a warm heat ring (explainability),
+ *  framed by scan brackets (classification). Drawn at 24 px units so it stays sharp at any size. */
+function BrandMark({ size = 40 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true" className="brand-mark-svg">
+      <defs>
+        <linearGradient id="dx-shield" x1="8" y1="4" x2="40" y2="44" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#0d3b66" />
+          <stop offset="1" stopColor="#1f7a70" />
+        </linearGradient>
+        <radialGradient id="dx-heat" cx="24" cy="23" r="10" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#ffd25a" />
+          <stop offset="0.55" stopColor="#f07a3a" stopOpacity="0.9" />
+          <stop offset="1" stopColor="#f07a3a" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <path d="M24 3 41 9v12.5C41 32.7 33.9 41.3 24 45 14.1 41.3 7 32.7 7 21.5V9z" fill="url(#dx-shield)" />
+      <path d="M12 33c4-2.6 8-2.6 12 0s8 2.6 12 0" fill="none" stroke="#9fe3d6" strokeWidth="1.8" strokeLinecap="round" opacity="0.9" />
+      <circle cx="24" cy="22" r="10" fill="url(#dx-heat)" />
+      <circle cx="24" cy="22" r="4.2" fill="#fff" />
+      <circle cx="24" cy="22" r="2.1" fill="#0d3b66" />
+      <path d="M15 15v-3h3M30 12h3v3M33 29v3h-3M18 32h-3v-3" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 function Brand() {
   return (
     <div className="brand">
-      <span className="brand-mark">
-        <i></i>
-        <i></i>
-        <i></i>
-      </span>
-      <span>
+      <BrandMark />
+      <span className="brand-text">
         <strong>DermXplain</strong>
         <small>Explainable clinical support</small>
       </span>
+    </div>
+  );
+}
+
+/** Guide photo with a quiet fallback: if the file is missing, the coloured panel shows instead. */
+function GuidePhoto({ src, alt }: { src?: string; alt: string }) {
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) return null;
+  return (
+    <img
+      className="guide-photo"
+      src={`${import.meta.env.BASE_URL}guide/${src}`}
+      alt={alt}
+      loading="lazy"
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
+const LANGUAGES: { id: Language; label: string; native: string; code: string }[] = [
+  { id: "en", label: "English", native: "English", code: "EN" },
+  { id: "ceb", label: "Cebuano", native: "Binisaya", code: "CEB" },
+  { id: "fil", label: "Filipino", native: "Tagalog", code: "FIL" },
+];
+
+/** Language picker: a button showing the current language, opening a labelled list. */
+function LanguageMenu({ language, onLanguage }: { language: Language; onLanguage: (l: Language) => void }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const current = LANGUAGES.find((l) => l.id === language) ?? LANGUAGES[0];
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: MouseEvent | KeyboardEvent) => {
+      if (event instanceof KeyboardEvent ? event.key === "Escape" : !ref.current?.contains(event.target as Node))
+        setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [open]);
+  return (
+    <div className="lang-menu" ref={ref}>
+      <button
+        className="lang-trigger"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={`Language: ${current.label}. Change language`}
+        onClick={() => setOpen(!open)}
+      >
+        <Icon name="language" size={18} />
+        <span className="lang-full">{current.label}</span>
+        <span className="lang-code">{current.code}</span>
+        <Icon name="chevron" size={15} />
+      </button>
+      {open && (
+        <ul className="lang-list" role="listbox" aria-label="Choose language">
+          {LANGUAGES.map((l) => (
+            <li key={l.id}>
+              <button
+                role="option"
+                aria-selected={l.id === language}
+                className={l.id === language ? "selected" : ""}
+                onClick={() => {
+                  onLanguage(l.id);
+                  setOpen(false);
+                }}
+              >
+                <span>
+                  <strong>{l.label}</strong>
+                  {l.native !== l.label && <small>{l.native}</small>}
+                </span>
+                {l.id === language && <Icon name="check" size={17} />}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
@@ -413,20 +527,7 @@ function Header({
             <i></i>
             <Icon name="wifi" size={16} /> <b>{copy.offline}</b>
           </span>
-          <label className="language-select">
-            <Icon name="language" size={18} />
-            <span className="sr-only">Change language</span>
-            <select
-              aria-label="Change language"
-              value={language}
-              onChange={(event) => onLanguage(event.target.value as Language)}
-            >
-              <option value="en">EN</option>
-              <option value="ceb">CEB</option>
-              <option value="fil">FIL</option>
-            </select>
-            <Icon name="chevron" size={15} />
-          </label>
+          <LanguageMenu language={language} onLanguage={onLanguage} />
           <button
             className="round-button accessibility-button"
             onClick={onAccessibility}
@@ -1782,19 +1883,8 @@ function GuidePage({ onStart }: { onStart: () => void }) {
         {filtered.map((item, index) => (
           <article className="condition-card" key={item.name}>
             <div className={"condition-visual " + item.color}>
+              <GuidePhoto src={item.image} alt={`Example of ${item.name.toLowerCase()}`} />
               <span>{String(index + 1).padStart(2, "0")}</span>
-              <Icon
-                name={
-                  item.type.includes("specialist")
-                    ? "alert"
-                    : item.type.includes("Benign")
-                      ? "eye"
-                      : item.type === "Infectious"
-                        ? "scan"
-                        : "spark"
-                }
-                size={33}
-              />
             </div>
             <div className="condition-body">
               <span className="condition-type">{item.type}</span>
@@ -1859,9 +1949,10 @@ function GuidePage({ onStart }: { onStart: () => void }) {
             <button className="modal-close" aria-label="Close" onClick={() => setSelected(null)}>
               <Icon name="close" />
             </button>
-            <div className={"condition-modal-art " + selected.color}>
-              <Icon name={selected.type.includes("specialist") ? "alert" : "scan"} size={38} />
-            </div>
+            <figure className={"condition-modal-photo " + selected.color}>
+              <GuidePhoto src={selected.image} alt={`Example of ${selected.name.toLowerCase()}`} />
+              <figcaption>{selected.credit}</figcaption>
+            </figure>
             <span className="condition-type">{selected.type}</span>
             <h2 id="condition-title">{selected.name}</h2>
             {selected.subtitle && <h3>{selected.subtitle}</h3>}
