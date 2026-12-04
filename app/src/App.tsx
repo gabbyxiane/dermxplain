@@ -1,4 +1,2060 @@
-// Placeholder until the Figma Make export (App.tsx + index.css) is dropped in.
+import { useEffect, useState, type ReactNode } from "react";
+
+// Resolved against Vite's base path so the app works at / (dev) and /dermxplain/ (GitHub Pages)
+const DEMO_IMAGE = `${import.meta.env.BASE_URL}assets/demo-lesion.png`;
+
+type Page = "home" | "assessment" | "history" | "guide";
+type Language = "en" | "ceb" | "fil";
+type AssessmentStage = "safety" | "capture" | "review" | "result";
+type IconName =
+  | "home"
+  | "scan"
+  | "history"
+  | "book"
+  | "help"
+  | "shield"
+  | "wifi"
+  | "camera"
+  | "upload"
+  | "arrow"
+  | "spark"
+  | "chevron"
+  | "check"
+  | "info"
+  | "eye"
+  | "close"
+  | "lock"
+  | "accessibility"
+  | "search"
+  | "filter"
+  | "calendar"
+  | "clock"
+  | "alert"
+  | "download"
+  | "language";
+
+const paths: Record<IconName, ReactNode> = {
+  home: (
+    <>
+      <path d="M3 10.8 12 3l9 7.8" />
+      <path d="M5 9.5V21h14V9.5M9 21v-7h6v7" />
+    </>
+  ),
+  scan: (
+    <>
+      <path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3" />
+      <circle cx="12" cy="12" r="3.5" />
+    </>
+  ),
+  history: (
+    <>
+      <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+      <path d="M3 3v5h5M12 7v5l3 2" />
+    </>
+  ),
+  book: (
+    <>
+      <path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H11v18H6.5A2.5 2.5 0 0 0 4 22.5zM20 4.5A2.5 2.5 0 0 0 17.5 2H13v18h4.5a2.5 2.5 0 0 1 2.5 2.5z" />
+    </>
+  ),
+  help: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.8 9a2.3 2.3 0 1 1 3.5 2c-.8.5-1.3 1-1.3 2M12 17h.01" />
+    </>
+  ),
+  shield: (
+    <>
+      <path d="M12 3 20 6v5c0 5.1-3.4 8.7-8 10-4.6-1.3-8-4.9-8-10V6z" />
+      <path d="m8.5 12 2.2 2.2 4.8-5" />
+    </>
+  ),
+  wifi: (
+    <>
+      <path d="M5 13a10 10 0 0 1 14 0M8 16a6 6 0 0 1 8 0" />
+      <circle cx="12" cy="20" r=".8" fill="currentColor" stroke="none" />
+    </>
+  ),
+  camera: (
+    <>
+      <path d="M4 7h3l1.5-2h7L17 7h3v12H4z" />
+      <circle cx="12" cy="13" r="4" />
+    </>
+  ),
+  upload: (
+    <>
+      <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5" />
+      <path d="M5 14v5h14v-5" />
+    </>
+  ),
+  arrow: (
+    <>
+      <path d="M5 12h14M14 7l5 5-5 5" />
+    </>
+  ),
+  spark: (
+    <>
+      <path d="m12 2 1.4 5.1L18 10l-4.6 2.9L12 18l-1.4-5.1L6 10l4.6-2.9zM19 17l.7 2.3L22 20l-2.3.7L19 23l-.7-2.3L16 20l2.3-.7z" />
+    </>
+  ),
+  chevron: <path d="m8 10 4 4 4-4" />,
+  check: <path d="m5 12 4 4L19 6" />,
+  info: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v6M12 7h.01" />
+    </>
+  ),
+  eye: (
+    <>
+      <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
+      <circle cx="12" cy="12" r="2.5" />
+    </>
+  ),
+  close: <path d="m6 6 12 12M18 6 6 18" />,
+  lock: (
+    <>
+      <rect x="5" y="10" width="14" height="11" rx="2" />
+      <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+    </>
+  ),
+  accessibility: (
+    <>
+      <circle cx="12" cy="4.5" r="2" />
+      <path d="M5 8.5c4.5 1.6 9.5 1.6 14 0M12 10v11M8.5 21l3.5-7 3.5 7" />
+    </>
+  ),
+  search: (
+    <>
+      <circle cx="10.5" cy="10.5" r="6.5" />
+      <path d="m16 16 5 5" />
+    </>
+  ),
+  filter: (
+    <>
+      <path d="M4 6h16M7 12h10M10 18h4" />
+    </>
+  ),
+  calendar: (
+    <>
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M8 3v4M16 3v4M3 10h18" />
+    </>
+  ),
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </>
+  ),
+  alert: (
+    <>
+      <path d="M12 3 2.8 20h18.4z" />
+      <path d="M12 9v5M12 17h.01" />
+    </>
+  ),
+  download: (
+    <>
+      <path d="M12 3v12m0 0 4-4m-4 4-4-4" />
+      <path d="M4 19v2h16v-2" />
+    </>
+  ),
+  language: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3c2.3 2.5 3.5 5.5 3.5 9S14.3 18.5 12 21M12 3C9.7 5.5 8.5 8.5 8.5 12S9.7 18.5 12 21" />
+    </>
+  ),
+};
+
+function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {paths[name]}
+    </svg>
+  );
+}
+
+function downloadText(filename: string, content: string) {
+  const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+const nav: { id: Page; label: string; short: string; icon: IconName }[] = [
+  { id: "home", label: "Home", short: "Home", icon: "home" },
+  { id: "assessment", label: "New assessment", short: "Assess", icon: "scan" },
+  { id: "history", label: "Case history", short: "History", icon: "history" },
+  { id: "guide", label: "Condition guide", short: "Guide", icon: "book" },
+];
+
+const localized = {
+  en: {
+    nav: ["Home", "New assessment", "Case history", "Condition guide"],
+    short: ["Home", "Assess", "History", "Guide"],
+    offline: "Offline ready",
+    heroTag: "Explainable, private, and built for RHUs",
+    heroTitle: "Confident skin triage,",
+    heroAccent: "even when offline.",
+    heroBody:
+      "DermXplain helps frontline healthcare workers classify common skin concerns, understand what influenced the result, and choose a clear next step.",
+    start: "Start an assessment",
+    browse: "Browse condition guide",
+  },
+  ceb: {
+    nav: ["Panguna", "Bag-ong pagsusi", "Kasaysayan", "Giya sa kondisyon"],
+    short: ["Panguna", "Susi", "Kasaysayan", "Giya"],
+    offline: "Andam bisan offline",
+    heroTag: "Masabtan, pribado, ug gihimo alang sa RHU",
+    heroTitle: "Masaligon nga skin triage,",
+    heroAccent: "bisan walay internet.",
+    heroBody:
+      "Ang DermXplain motabang sa mga health worker sa pag-ila sa kasagarang problema sa panit, pagsabot sa resulta, ug pagpili sa hustong sunod nga lakang.",
+    start: "Sugdi ang pagsusi",
+    browse: "Tan-awa ang giya",
+  },
+  fil: {
+    nav: ["Tahanan", "Bagong pagsusuri", "Kasaysayan", "Gabay sa kondisyon"],
+    short: ["Tahanan", "Suriin", "Kasaysayan", "Gabay"],
+    offline: "Handa kahit offline",
+    heroTag: "Nauunawaan, pribado, at ginawa para sa RHU",
+    heroTitle: "Mas tiyak na skin triage,",
+    heroAccent: "kahit walang internet.",
+    heroBody:
+      "Tinutulungan ng DermXplain ang mga frontline health worker na suriin ang karaniwang kondisyon sa balat, unawain ang resulta, at pumili ng malinaw na susunod na hakbang.",
+    start: "Magsimula ng pagsusuri",
+    browse: "Tingnan ang gabay",
+  },
+} as const;
+
+const conditions = [
+  {
+    name: "Scabies",
+    type: "Infectious",
+    color: "mint",
+    summary: "A contagious infestation that often causes intense itching and a pimple-like rash.",
+    signs: [
+      "Intense itching, often worse at night",
+      "Small bumps or thin burrow lines",
+      "Common between fingers and at the wrists",
+    ],
+  },
+  {
+    name: "Tinea",
+    subtitle: "Dermatophytosis",
+    type: "Infectious",
+    color: "blue",
+    summary: "A common superficial fungal infection, often called ringworm.",
+    signs: [
+      "Ring-shaped or scaly border",
+      "Itchy, slowly expanding patch",
+      "May have clearer skin in the center",
+    ],
+  },
+  {
+    name: "Atopic dermatitis",
+    subtitle: "Eczema",
+    type: "Inflammatory",
+    color: "lilac",
+    summary: "A chronic inflammatory condition that causes dry, itchy, irritated skin.",
+    signs: ["Dry or scaly patches", "Persistent itching", "May thicken after repeated scratching"],
+  },
+  {
+    name: "Psoriasis",
+    type: "Inflammatory",
+    color: "rose",
+    summary: "A chronic immune-mediated condition that produces well-defined scaly plaques.",
+    signs: [
+      "Thick, clearly defined patches",
+      "Silvery or pale scale",
+      "Often affects elbows, knees, or scalp",
+    ],
+  },
+  {
+    name: "Melanocytic nevus",
+    subtitle: "Common mole",
+    type: "Benign lesion",
+    color: "sand",
+    summary: "A usually harmless growth made up of pigment-producing skin cells.",
+    signs: ["Even color and regular border", "Often round or oval", "Monitor for ABCDE changes"],
+  },
+  {
+    name: "Suspicious lesion",
+    type: "Needs specialist review",
+    color: "amber",
+    summary: "A lesion with visual features that may need urgent specialist evaluation.",
+    signs: [
+      "Asymmetry or irregular border",
+      "Multiple colors or rapid change",
+      "Bleeding or non-healing area",
+    ],
+  },
+];
+
+const cases = [
+  {
+    id: "DX–0249",
+    condition: "Tinea (dermatophytosis)",
+    date: "Today, 9:41 AM",
+    confidence: 82,
+    tier: "Prompt RHU consultation",
+    tone: "consult",
+    location: "Arm",
+  },
+  {
+    id: "DX–0248",
+    condition: "Atopic dermatitis",
+    date: "Yesterday, 3:42 PM",
+    confidence: 76,
+    tier: "Prompt RHU consultation",
+    tone: "consult",
+    location: "Leg",
+  },
+  {
+    id: "DX–0247",
+    condition: "Melanocytic nevus",
+    date: "14 Feb, 11:20 AM",
+    confidence: 88,
+    tier: "Self-manageable",
+    tone: "self",
+    location: "Torso",
+  },
+  {
+    id: "DX–0246",
+    condition: "Uncertain classification",
+    date: "12 Feb, 2:15 PM",
+    confidence: 46,
+    tier: "Urgent referral",
+    tone: "urgent",
+    location: "Head or neck",
+  },
+];
+
+function Brand() {
+  return (
+    <div className="brand">
+      <span className="brand-mark">
+        <i></i>
+        <i></i>
+        <i></i>
+      </span>
+      <span>
+        <strong>DermXplain</strong>
+        <small>Explainable clinical support</small>
+      </span>
+    </div>
+  );
+}
+
+function Header({
+  page,
+  language,
+  onPage,
+  onLanguage,
+  onAccessibility,
+  onHelp,
+  onProfile,
+}: {
+  page: Page;
+  language: Language;
+  onPage: (page: Page) => void;
+  onLanguage: (language: Language) => void;
+  onAccessibility: () => void;
+  onHelp: () => void;
+  onProfile: () => void;
+}) {
+  const copy = localized[language];
+  return (
+    <header className="site-header">
+      <div className="header-inner">
+        <button
+          className="brand-button"
+          onClick={() => onPage("home")}
+          aria-label="DermXplain home"
+        >
+          <Brand />
+        </button>
+        <nav className="desktop-nav" aria-label="Primary navigation">
+          {nav.map((item, index) => (
+            <button
+              key={item.id}
+              className={page === item.id ? "active" : ""}
+              onClick={() => onPage(item.id)}
+              aria-current={page === item.id ? "page" : undefined}
+              aria-label={copy.nav[index]}
+            >
+              <Icon name={item.icon} size={18} />
+              {copy.short[index]}
+            </button>
+          ))}
+        </nav>
+        <div className="header-actions">
+          <span className="offline-status" title={copy.offline}>
+            <i></i>
+            <Icon name="wifi" size={16} /> <b>{copy.offline}</b>
+          </span>
+          <label className="language-select">
+            <Icon name="language" size={18} />
+            <span className="sr-only">Change language</span>
+            <select
+              aria-label="Change language"
+              value={language}
+              onChange={(event) => onLanguage(event.target.value as Language)}
+            >
+              <option value="en">EN</option>
+              <option value="ceb">CEB</option>
+              <option value="fil">FIL</option>
+            </select>
+            <Icon name="chevron" size={15} />
+          </label>
+          <button
+            className="round-button accessibility-button"
+            onClick={onAccessibility}
+            aria-label="Accessibility settings"
+          >
+            <Icon name="accessibility" />
+          </button>
+          <button
+            className="round-button help-button"
+            onClick={onHelp}
+            aria-label="Help and support"
+          >
+            <Icon name="help" />
+          </button>
+          <button className="profile-button" aria-label="Open profile" onClick={onProfile}>
+            <span>AM</span>
+            <b>Alex</b>
+            <Icon name="chevron" size={15} />
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function PageIntro({
+  eyebrow,
+  title,
+  description,
+  action,
+}: {
+  eyebrow: string;
+  title: string;
+  description: string;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="page-intro">
+      <div>
+        <span className="eyebrow">{eyebrow}</span>
+        <h1>{title}</h1>
+        <p>{description}</p>
+      </div>
+      {action}
+    </div>
+  );
+}
+
+function HomePage({
+  language,
+  onPage,
+  onResult,
+}: {
+  language: Language;
+  onPage: (page: Page) => void;
+  onResult: () => void;
+}) {
+  const copy = localized[language];
+  return (
+    <main id="main-content" className="page">
+      <section className="hero">
+        <div className="hero-copy">
+          <span className="eyebrow light">
+            <Icon name="spark" size={16} /> {copy.heroTag}
+          </span>
+          <h1>
+            {copy.heroTitle}
+            <br />
+            <em>{copy.heroAccent}</em>
+          </h1>
+          <p>{copy.heroBody}</p>
+          <div className="hero-actions">
+            <button className="button primary" onClick={() => onPage("assessment")}>
+              <Icon name="camera" /> {copy.start} <Icon name="arrow" size={18} />
+            </button>
+            <button className="button ghost" onClick={() => onPage("guide")}>
+              <Icon name="book" /> {copy.browse}
+            </button>
+          </div>
+          <div className="hero-trust">
+            <span>
+              <Icon name="lock" size={17} /> Images stay on this device
+            </span>
+            <span>
+              <Icon name="shield" size={17} /> Decision support, not diagnosis
+            </span>
+          </div>
+        </div>
+        <div className="hero-demo">
+          <div className="demo-top">
+            <span>
+              <i></i> On-device analysis
+            </span>
+            <b>DX–0249</b>
+          </div>
+          <div className="demo-image">
+            <img src={DEMO_IMAGE} alt="Demonstration skin assessment" />
+            <span className="focus-ring"></span>
+            <span className="image-label">
+              <Icon name="eye" size={16} /> Area of influence
+            </span>
+          </div>
+          <div className="demo-result">
+            <div>
+              <small>Most likely classification</small>
+              <strong>Tinea</strong>
+              <span>Dermatophytosis</span>
+            </div>
+            <b>
+              82%<small>confidence</small>
+            </b>
+          </div>
+          <div className="demo-action">
+            <span>
+              <Icon name="clock" size={18} />
+            </span>
+            <div>
+              <small>Recommended next step</small>
+              <strong>Prompt RHU consultation</strong>
+            </div>
+            <Icon name="arrow" size={18} />
+          </div>
+        </div>
+      </section>
+
+      <section className="stat-strip" aria-label="System qualities">
+        <div>
+          <span>
+            <Icon name="wifi" />
+          </span>
+          <strong>Works offline</strong>
+          <small>After one-time installation</small>
+        </div>
+        <div>
+          <span>
+            <Icon name="eye" />
+          </span>
+          <strong>Explains every result</strong>
+          <small>With a visual influence map</small>
+        </div>
+        <div>
+          <span>
+            <Icon name="lock" />
+          </span>
+          <strong>Private by design</strong>
+          <small>No external image storage</small>
+        </div>
+        <div>
+          <span>
+            <Icon name="book" />
+          </span>
+          <strong>Clear triage guidance</strong>
+          <small>Aligned to RHU workflows</small>
+        </div>
+      </section>
+
+      <section className="home-grid">
+        <div className="section-card recent-section">
+          <div className="section-title">
+            <div>
+              <span className="eyebrow">Saved on this device</span>
+              <h2>Recent assessments</h2>
+            </div>
+            <button className="text-link" onClick={() => onPage("history")}>
+              View all <Icon name="arrow" size={17} />
+            </button>
+          </div>
+          <div className="recent-list">
+            {cases.slice(0, 3).map((item, index) => (
+              <button className="recent-case" key={item.id} onClick={() => onResult()}>
+                <span className={"case-art art-" + index}>
+                  <Icon name={index === 2 ? "eye" : "scan"} />
+                </span>
+                <span className="recent-info">
+                  <small>
+                    {item.id} · {item.date}
+                  </small>
+                  <strong>{item.condition}</strong>
+                  <span>{item.confidence}% confidence</span>
+                </span>
+                <span className={"tier " + item.tone}>{item.tier}</span>
+                <Icon name="arrow" size={18} />
+              </button>
+            ))}
+          </div>
+        </div>
+        <aside className="section-card getting-started">
+          <span className="eyebrow">Simple by design</span>
+          <h2>From image to action</h2>
+          <div className="workflow-list">
+            <div>
+              <b>01</b>
+              <span>
+                <strong>Capture clearly</strong>
+                <small>Use even light and include healthy skin around the concern.</small>
+              </span>
+            </div>
+            <div>
+              <b>02</b>
+              <span>
+                <strong>Review the explanation</strong>
+                <small>See where the model focused and how confident it is.</small>
+              </span>
+            </div>
+            <div>
+              <b>03</b>
+              <span>
+                <strong>Use clinical judgment</strong>
+                <small>Consider the full patient context before acting.</small>
+              </span>
+            </div>
+          </div>
+          <button className="button soft" onClick={() => onPage("guide")}>
+            Learn how DermXplain works <Icon name="arrow" size={17} />
+          </button>
+        </aside>
+      </section>
+      <SafetyNote />
+    </main>
+  );
+}
+
+function AssessmentPage({
+  initialStage = "safety",
+  initialUncertain = false,
+  onDone,
+}: {
+  initialStage?: AssessmentStage;
+  initialUncertain?: boolean;
+  onDone: () => void;
+}) {
+  const [stage, setStage] = useState<AssessmentStage>(initialStage);
+  const [selected, setSelected] = useState(initialStage === "review" || initialStage === "result");
+  const [quality, setQuality] = useState<"idle" | "passed">(
+    initialStage === "review" || initialStage === "result" ? "passed" : "idle",
+  );
+  const [imageSrc, setImageSrc] = useState(DEMO_IMAGE);
+  const [redFlags, setRedFlags] = useState<string[]>([]);
+  const [safetyAcknowledged, setSafetyAcknowledged] = useState(false);
+  const stages: AssessmentStage[] = ["safety", "capture", "review", "result"];
+  useEffect(() => {
+    localStorage.setItem("dermxplain-draft-stage", stage);
+  }, [stage]);
+  const selectImage = () => {
+    setImageSrc(DEMO_IMAGE);
+    setSelected(true);
+    setQuality("passed");
+  };
+  const chooseFile = (file?: File) => {
+    if (!file) return;
+    setImageSrc(URL.createObjectURL(file));
+    setSelected(true);
+    setQuality("passed");
+  };
+  return (
+    <main id="main-content" className="page">
+      <PageIntro
+        eyebrow="New assessment"
+        title={stage === "result" ? "Assessment result" : "Assess a skin concern"}
+        description={
+          stage === "result"
+            ? "Review the classification, explanation, and recommended next step."
+            : "A guided four-step process designed for safe, consistent use at the point of care."
+        }
+        action={
+          <span className="privacy-chip">
+            <Icon name="lock" size={17} /> Private on-device analysis
+          </span>
+        }
+      />
+      <div className="stepper" aria-label="Assessment progress">
+        {stages.map((item, index) => (
+          <div key={item} className={stages.indexOf(stage) >= index ? "complete" : ""}>
+            <span>
+              {stages.indexOf(stage) > index ? <Icon name="check" size={17} /> : index + 1}
+            </span>
+            <b>
+              {item === "safety"
+                ? "Safety"
+                : item === "capture"
+                  ? "Image"
+                  : item === "review"
+                    ? "Clinical context"
+                    : "Result"}
+            </b>
+          </div>
+        ))}
+      </div>
+
+      {stage === "safety" && (
+        <section className="assessment-card">
+          <div className="assessment-heading">
+            <span className="number-badge">01</span>
+            <div>
+              <h2>Check for urgent warning signs first</h2>
+              <p>Do not delay emergency care while waiting for an image assessment.</p>
+            </div>
+          </div>
+          <div className="safety-gate">
+            <div className="safety-gate-intro">
+              <span className="safety-gate-icon">
+                <Icon name="shield" size={30} />
+              </span>
+              <div>
+                <h3>Is the patient experiencing any of these?</h3>
+                <p>Select every sign that is currently present.</p>
+              </div>
+            </div>
+            <div className="red-flag-grid">
+              {[
+                "Difficulty breathing",
+                "Facial or throat swelling",
+                "High fever or acutely unwell",
+                "Severe pain or rapidly spreading rash",
+                "Extensive blistering",
+                "Eye or mouth involvement",
+              ].map((flag) => (
+                <label className="red-flag-option" key={flag}>
+                  <input
+                    type="checkbox"
+                    checked={redFlags.includes(flag)}
+                    onChange={() =>
+                      setRedFlags((current) =>
+                        current.includes(flag)
+                          ? current.filter((item) => item !== flag)
+                          : [...current, flag],
+                      )
+                    }
+                  />
+                  <span>
+                    <Icon name="check" size={15} />
+                  </span>
+                  {flag}
+                </label>
+              ))}
+            </div>
+            {redFlags.length > 0 ? (
+              <div className="emergency-alert" role="alert">
+                <Icon name="alert" size={25} />
+                <div>
+                  <strong>Do not wait for image analysis</strong>
+                  <p>
+                    Follow your RHU emergency protocol or arrange immediate medical evaluation.
+                    DermXplain must not delay urgent care.
+                  </p>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={safetyAcknowledged}
+                      onChange={(event) => setSafetyAcknowledged(event.target.checked)}
+                    />{" "}
+                    Emergency guidance has been acknowledged
+                  </label>
+                </div>
+              </div>
+            ) : (
+              <div className="no-red-flags">
+                <Icon name="check" />
+                <p>
+                  <strong>No urgent warning signs selected</strong>
+                  <span>
+                    Continue with the image assessment. Use clinical judgment if the patient’s
+                    condition changes.
+                  </span>
+                </p>
+              </div>
+            )}
+          </div>
+          <div className="card-actions">
+            <button className="button ghost" onClick={onDone}>
+              Cancel
+            </button>
+            <button
+              className="button primary"
+              disabled={redFlags.length > 0 && !safetyAcknowledged}
+              onClick={() => setStage("capture")}
+            >
+              {redFlags.length > 0 ? "Continue for documentation" : "Continue to image"}{" "}
+              <Icon name="arrow" size={18} />
+            </button>
+          </div>
+        </section>
+      )}
+
+      {stage === "capture" && (
+        <section className="assessment-card">
+          <div className="assessment-heading">
+            <span className="number-badge">02</span>
+            <div>
+              <h2>Add a clear image</h2>
+              <p>
+                Capture the affected area in bright, even light. The image never leaves this device.
+              </p>
+            </div>
+          </div>
+          <div className="capture-grid">
+            <div className={"upload-area " + (selected ? "has-image" : "")}>
+              {selected ? (
+                <>
+                  <img src={imageSrc} alt="Selected demonstration image of skin concern" />
+                  <span className="ready-label">
+                    <Icon name="check" size={17} /> Image ready
+                  </span>
+                  <button
+                    className="replace-button"
+                    onClick={() => {
+                      setSelected(false);
+                      setQuality("idle");
+                    }}
+                  >
+                    Replace image
+                  </button>
+                </>
+              ) : (
+                <>
+                  <span className="camera-icon">
+                    <Icon name="camera" size={35} />
+                  </span>
+                  <h3>Add a skin image</h3>
+                  <p>For this prototype, use the prepared demonstration image.</p>
+                  <div>
+                    <button className="button primary" onClick={selectImage}>
+                      <Icon name="camera" /> Use demo image
+                    </button>
+                    <label className="button outline file-button">
+                      <Icon name="upload" /> Choose from device
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg"
+                        onChange={(event) => chooseFile(event.target.files?.[0])}
+                      />
+                    </label>
+                  </div>
+                  <small>JPG or PNG · Stored only on this device</small>
+                </>
+              )}
+            </div>
+            <aside className="capture-tips">
+              <span className="eyebrow">Photo checklist</span>
+              <h3>Help the model see clearly</h3>
+              {[
+                "Use bright, even lighting",
+                "Keep the affected area in focus",
+                "Include some unaffected skin",
+                "Avoid filters, glare, and shadows",
+              ].map((tip, index) => (
+                <div key={tip}>
+                  <span>{index + 1}</span>
+                  <p>{tip}</p>
+                </div>
+              ))}
+              <div className="secure-note">
+                <Icon name="shield" />
+                <p>
+                  <strong>Designed for privacy</strong>
+                  <small>Images are processed locally and never sent to a server.</small>
+                </p>
+              </div>
+              {quality === "passed" && (
+                <div className="quality-report">
+                  <Icon name="check" />
+                  <p>
+                    <strong>Image quality passed</strong>
+                    <small>
+                      Focus, lighting, framing, and skin visibility are suitable for analysis.
+                    </small>
+                  </p>
+                </div>
+              )}
+            </aside>
+          </div>
+          <div className="card-actions">
+            <button className="button ghost" onClick={onDone}>
+              Cancel
+            </button>
+            <button
+              className="button primary"
+              disabled={!selected || quality !== "passed"}
+              onClick={() => setStage("review")}
+            >
+              Continue to clinical context <Icon name="arrow" size={18} />
+            </button>
+          </div>
+        </section>
+      )}
+
+      {stage === "review" && (
+        <section className="assessment-card">
+          <div className="assessment-heading">
+            <span className="number-badge">03</span>
+            <div>
+              <h2>Add clinical context</h2>
+              <p>
+                These details support safer triage. They do not change the image classification.
+              </p>
+            </div>
+          </div>
+          <div className="review-grid">
+            <div className="review-photo">
+              <img src={imageSrc} alt="Skin image being reviewed" />
+              <button onClick={() => setStage("capture")}>
+                <Icon name="camera" size={17} /> Change image
+              </button>
+            </div>
+            <form
+              className="context-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                setStage("result");
+              }}
+            >
+              <label>
+                Where is the concern located?
+                <select defaultValue="Arm">
+                  <option>Arm</option>
+                  <option>Leg</option>
+                  <option>Torso</option>
+                  <option>Head or neck</option>
+                  <option>Other</option>
+                </select>
+              </label>
+              <label>
+                How long has it been present?
+                <select defaultValue="1–4 weeks">
+                  <option>Less than 1 week</option>
+                  <option>1–4 weeks</option>
+                  <option>More than 1 month</option>
+                  <option>Not sure</option>
+                </select>
+              </label>
+              <fieldset>
+                <legend>Are any warning signs present?</legend>
+                {[
+                  "Severe pain or intense itching",
+                  "Rapid change or spreading",
+                  "Fever or feeling unwell",
+                ].map((text) => (
+                  <label className="check-option" key={text}>
+                    <input type="checkbox" />
+                    <span>
+                      <Icon name="check" size={14} />
+                    </span>
+                    {text}
+                  </label>
+                ))}
+              </fieldset>
+              <div className="context-callout">
+                <Icon name="info" />
+                <p>
+                  <strong>Why this matters</strong>
+                  <small>
+                    Symptoms and timing help determine the appropriate urgency and referral pathway.
+                  </small>
+                </p>
+              </div>
+              <div className="card-actions inline">
+                <button type="button" className="button ghost" onClick={() => setStage("capture")}>
+                  Back
+                </button>
+                <button className="button primary">
+                  <Icon name="spark" /> Analyze on this device
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
+      )}
+      {stage !== "result" && stage !== "safety" && (
+        <div className="draft-indicator">
+          <Icon name="check" size={15} /> Draft saved privately on this device
+        </div>
+      )}
+      {stage === "result" && (
+        <ResultView
+          imageSrc={imageSrc}
+          uncertain={initialUncertain}
+          onRetake={() => {
+            setSelected(false);
+            setQuality("idle");
+            setStage("capture");
+          }}
+          onFinish={onDone}
+        />
+      )}
+    </main>
+  );
+}
+
+function ResultView({
+  imageSrc = DEMO_IMAGE,
+  uncertain = false,
+  onRetake,
+  onFinish,
+}: {
+  imageSrc?: string;
+  uncertain?: boolean;
+  onRetake?: () => void;
+  onFinish: () => void;
+}) {
+  const [heatmap, setHeatmap] = useState(true);
+  const [modelInfo, setModelInfo] = useState(false);
+  if (uncertain) {
+    return (
+      <div className="uncertain-layout">
+        <section className="uncertain-card">
+          <span className="uncertain-icon">
+            <Icon name="help" size={34} />
+          </span>
+          <span className="eyebrow amber">Low-confidence result</span>
+          <h2>Unable to classify confidently</h2>
+          <p>
+            The model could not reliably distinguish between the leading possibilities. This is a
+            safe system response—not a failed assessment.
+          </p>
+          <div className="uncertain-score">
+            <div>
+              <small>Leading possibilities</small>
+              <strong>
+                Tinea <span>46%</span>
+              </strong>
+              <strong>
+                Atopic dermatitis <span>41%</span>
+              </strong>
+            </div>
+            <div className="close-result">
+              <Icon name="info" />
+              <p>
+                The top two results are within 10%, so DermXplain will not recommend a
+                classification.
+              </p>
+            </div>
+          </div>
+          <h3>What to do next</h3>
+          <div className="uncertain-actions">
+            <div>
+              <span>1</span>
+              <p>
+                <strong>Check the image</strong>
+                <small>Retake it if there is blur, glare, or poor framing.</small>
+              </p>
+            </div>
+            <div>
+              <span>2</span>
+              <p>
+                <strong>Use clinical findings</strong>
+                <small>Review symptoms, history, and the full skin examination.</small>
+              </p>
+            </div>
+            <div>
+              <span>3</span>
+              <p>
+                <strong>Request specialist review</strong>
+                <small>Use an NTSP teleconsult or the next available referral pathway.</small>
+              </p>
+            </div>
+          </div>
+          <div className="card-actions inline">
+            <button className="button outline" onClick={onFinish}>
+              Return to home
+            </button>
+            <button className="button primary" onClick={onRetake ?? onFinish}>
+              <Icon name="camera" /> Retake image
+            </button>
+          </div>
+        </section>
+        <aside className="uncertain-referral">
+          <span className="triage-symbol">
+            <Icon name="clock" size={27} />
+          </span>
+          <span className="eyebrow amber">Recommended action</span>
+          <h2>Urgent referral</h2>
+          <p>
+            Arrange dermatology review at the next available appointment. A specialist should review
+            uncertain cases.
+          </p>
+          <div className="time-box">
+            <small>Suggested timeframe</small>
+            <strong>As soon as practically available</strong>
+          </div>
+          <div className="urgent-note">
+            <Icon name="alert" />
+            <p>
+              <strong>Escalate immediately if</strong>
+              <small>
+                There is rapid change, severe pain, fever, facial swelling, breathing difficulty, or
+                the patient appears acutely unwell.
+              </small>
+            </p>
+          </div>
+        </aside>
+        <SafetyNote />
+      </div>
+    );
+  }
+  return (
+    <div className="result-layout">
+      <div className="result-main">
+        <section className="result-card classification-card">
+          <div className="result-card-head">
+            <span className="success-pill">
+              <Icon name="check" size={16} /> Analysis complete
+            </span>
+            <span>Case DX–0249 · Today, 9:41 AM</span>
+          </div>
+          <div className="classification">
+            <div>
+              <small>Most likely classification</small>
+              <h2>
+                Tinea <span>(dermatophytosis)</span>
+              </h2>
+              <p>
+                The image shares visual patterns commonly associated with a superficial fungal skin
+                infection.
+              </p>
+            </div>
+            <div className="score">
+              <strong>82%</strong>
+              <span>confidence</span>
+            </div>
+          </div>
+          <div className="score-track">
+            <i style={{ width: "82%" }}></i>
+          </div>
+          <div className="track-labels">
+            <span>Lower confidence</span>
+            <span>Higher confidence</span>
+          </div>
+        </section>
+        <section className="result-card">
+          <div className="section-title">
+            <div>
+              <span className="eyebrow">Explainable AI</span>
+              <h2>Why the model suggested this</h2>
+              <p>Warmer colors show the areas that most influenced the classification.</p>
+            </div>
+            <button
+              className={"switch-button " + (heatmap ? "on" : "")}
+              onClick={() => setHeatmap(!heatmap)}
+              aria-pressed={heatmap}
+            >
+              <i>
+                <b></b>
+              </i>
+              {heatmap ? "Heatmap on" : "Heatmap off"}
+            </button>
+          </div>
+          <div className="explanation-grid">
+            <div className="explanation-image">
+              <img src={imageSrc} alt="Assessed skin concern" />
+              {heatmap && <span className="heatmap"></span>}
+              <small>Grad-CAM++ visual explanation</small>
+            </div>
+            <div className="explanation-copy">
+              <div className="influence-legend">
+                <i></i>
+                <span>Lower influence</span>
+                <b></b>
+                <span>Higher influence</span>
+              </div>
+              <h3>What the model focused on</h3>
+              <p>
+                The highlighted area follows the ring-shaped border of the visible skin change—a
+                pattern often associated with tinea.
+              </p>
+              <div className="positive-callout">
+                <Icon name="check" />
+                <p>
+                  <strong>Focus overlaps the concern</strong>
+                  <small>
+                    The model focused on the visible skin change rather than the background.
+                  </small>
+                </p>
+              </div>
+              <div className="caution-callout">
+                <Icon name="info" />
+                <p>
+                  A heatmap explains <strong>where</strong> the model looked. It does not prove the
+                  classification is correct.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+      <aside className="triage-panel">
+        <span className="eyebrow amber">Recommended next step</span>
+        <span className="triage-symbol">
+          <Icon name="clock" size={27} />
+        </span>
+        <h2>Prompt RHU consultation</h2>
+        <p>
+          The patient should be assessed at the Rural Health Unit for confirmation and appropriate
+          first-line management.
+        </p>
+        <div className="time-box">
+          <small>Suggested timeframe</small>
+          <strong>Within the next 2–3 days</strong>
+        </div>
+        <h3>At the consultation</h3>
+        <ul>
+          <li>
+            <Icon name="check" size={17} />
+            Review symptoms and exposure history
+          </li>
+          <li>
+            <Icon name="check" size={17} />
+            Confirm with clinical examination
+          </li>
+          <li>
+            <Icon name="check" size={17} />
+            Use an NTSP teleconsult if uncertain
+          </li>
+        </ul>
+        <div className="urgent-note">
+          <Icon name="alert" />
+          <p>
+            <strong>Seek urgent care sooner if</strong>
+            <small>
+              There is rapid spreading, severe pain, fever, facial swelling, or breathing
+              difficulty.
+            </small>
+          </p>
+        </div>
+        <button className="button primary full" onClick={onFinish}>
+          Save and finish <Icon name="arrow" size={18} />
+        </button>
+        <button
+          className="button outline full"
+          onClick={() =>
+            downloadText(
+              "DermXplain-DX-0249-summary.txt",
+              "DermXplain assessment summary\n\nCase: DX–0249\nClassification: Tinea (dermatophytosis)\nConfidence: 82%\nRecommended action: Prompt RHU consultation within 2–3 days\n\nDecision support only—not a confirmed diagnosis.",
+            )
+          }
+        >
+          <Icon name="download" size={18} /> Save summary
+        </button>
+        <button className="model-link" onClick={() => setModelInfo(true)}>
+          <Icon name="info" size={17} /> Model, evidence, and limitations
+        </button>
+      </aside>
+      <SafetyNote />
+      {modelInfo && <ModelInfoModal onClose={() => setModelInfo(false)} />}
+    </div>
+  );
+}
+
+function ModelInfoModal({ onClose }: { onClose: () => void }) {
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <article
+        className="model-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="model-title"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <button className="modal-close" aria-label="Close model information" onClick={onClose}>
+          <Icon name="close" />
+        </button>
+        <span className="help-art">
+          <Icon name="spark" size={30} />
+        </span>
+        <span className="eyebrow">Responsible AI</span>
+        <h2 id="model-title">How this result was produced</h2>
+        <div className="model-facts">
+          <div>
+            <small>Classification model</small>
+            <strong>MobileNetV3-Large · Prototype v0.1</strong>
+          </div>
+          <div>
+            <small>Visual explanation</small>
+            <strong>Grad-CAM++</strong>
+          </div>
+          <div>
+            <small>Processing</small>
+            <strong>On-device · No image upload</strong>
+          </div>
+          <div>
+            <small>Supported classes</small>
+            <strong>6 Philippine-prevalent categories</strong>
+          </div>
+        </div>
+        <h3>Important limitations</h3>
+        <ul>
+          <li>
+            <Icon name="info" size={17} />
+            The model cannot identify conditions outside its six supported classes.
+          </li>
+          <li>
+            <Icon name="info" size={17} />
+            Confidence is not the probability that the diagnosis is correct.
+          </li>
+          <li>
+            <Icon name="info" size={17} />
+            Training data may not represent every Filipino skin tone or presentation.
+          </li>
+          <li>
+            <Icon name="info" size={17} />
+            The heatmap shows influence, not proof of clinical correctness.
+          </li>
+        </ul>
+        <div className="modal-caution">
+          <Icon name="shield" />
+          <p>
+            A qualified healthcare professional must make the final clinical and referral decision.
+          </p>
+        </div>
+        <button className="button primary full" onClick={onClose}>
+          I understand
+        </button>
+      </article>
+    </div>
+  );
+}
+
+function HistoryPage({ onResult }: { onResult: (uncertain?: boolean) => void }) {
+  const [query, setQuery] = useState("");
+  const [tierFilter, setTierFilter] = useState("all");
+  const [dateFilter, setDateFilter] = useState("all");
+  const filtered = cases.filter(
+    (item, index) =>
+      (item.id + " " + item.condition + " " + item.tier)
+        .toLowerCase()
+        .includes(query.toLowerCase()) &&
+      (tierFilter === "all" || item.tone === tierFilter) &&
+      (dateFilter === "all" || (dateFilter === "7" ? index < 3 : true)),
+  );
+  const exportCases = () =>
+    downloadText(
+      "DermXplain-case-history.txt",
+      [
+        "DermXplain local case history",
+        "",
+        ...cases.map(
+          (item) =>
+            `${item.id} | ${item.date} | ${item.condition} | ${item.confidence}% | ${item.tier}`,
+        ),
+        "",
+        "Decision support records—not confirmed diagnoses.",
+      ].join("\n"),
+    );
+  return (
+    <main id="main-content" className="page">
+      <PageIntro
+        eyebrow="Saved locally"
+        title="Case history"
+        description="Review assessments stored privately on this device. No patient images or case details are uploaded."
+        action={
+          <button className="button primary" onClick={exportCases}>
+            <Icon name="download" /> Export summary
+          </button>
+        }
+      />
+      <section className="history-overview">
+        <div>
+          <span className="summary-icon blue">
+            <Icon name="history" />
+          </span>
+          <p>
+            <strong>4</strong>
+            <small>Total assessments</small>
+          </p>
+        </div>
+        <div>
+          <span className="summary-icon green">
+            <Icon name="check" />
+          </span>
+          <p>
+            <strong>3</strong>
+            <small>Completed this month</small>
+          </p>
+        </div>
+        <div>
+          <span className="summary-icon amber-bg">
+            <Icon name="alert" />
+          </span>
+          <p>
+            <strong>1</strong>
+            <small>Needs follow-up</small>
+          </p>
+        </div>
+        <div className="storage-summary">
+          <p>
+            <strong>Private device storage</strong>
+            <small>4 of 20 case slots used</small>
+          </p>
+          <span>
+            <i style={{ width: "20%" }}></i>
+          </span>
+        </div>
+      </section>
+      <section className="section-card history-card">
+        <div className="history-toolbar">
+          <label className="search-field">
+            <Icon name="search" />
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search by case ID, result, or triage…"
+            />
+            <span className="sr-only">Search case history</span>
+          </label>
+          <label className="toolbar-select">
+            <Icon name="filter" size={18} />
+            <select
+              aria-label="Filter cases by recommended action"
+              value={tierFilter}
+              onChange={(event) => setTierFilter(event.target.value)}
+            >
+              <option value="all">All actions</option>
+              <option value="consult">RHU consultation</option>
+              <option value="self">Self-manageable</option>
+              <option value="urgent">Urgent referral</option>
+            </select>
+            <Icon name="chevron" size={15} />
+          </label>
+          <label className="toolbar-select">
+            <Icon name="calendar" size={18} />
+            <select
+              aria-label="Filter cases by date"
+              value={dateFilter}
+              onChange={(event) => setDateFilter(event.target.value)}
+            >
+              <option value="all">All dates</option>
+              <option value="7">Last 7 days</option>
+              <option value="30">Last 30 days</option>
+            </select>
+            <Icon name="chevron" size={15} />
+          </label>
+        </div>
+        <div className="case-table-head">
+          <span>Case</span>
+          <span>Classification</span>
+          <span>Confidence</span>
+          <span>Recommended action</span>
+          <span></span>
+        </div>
+        <div className="history-list">
+          {filtered.map((item, index) => (
+            <article className="history-row" key={item.id}>
+              <div className="history-case">
+                <span className={"case-art art-" + index}>
+                  <Icon name="scan" />
+                </span>
+                <p>
+                  <strong>{item.id}</strong>
+                  <small>
+                    {item.date} · {item.location}
+                  </small>
+                </p>
+              </div>
+              <div className="history-condition">
+                <strong>{item.condition}</strong>
+                <small>Image assessment completed</small>
+              </div>
+              <div className="confidence-cell">
+                <strong>{item.confidence}%</strong>
+                <span>
+                  <i style={{ width: item.confidence + "%" }}></i>
+                </span>
+              </div>
+              <span className={"tier " + item.tone}>{item.tier}</span>
+              <button
+                className="row-action"
+                aria-label={"View " + item.id}
+                onClick={() => onResult(item.confidence < 50)}
+              >
+                <Icon name="arrow" />
+              </button>
+            </article>
+          ))}
+        </div>
+        {filtered.length === 0 && (
+          <div className="empty-state">
+            <Icon name="search" size={30} />
+            <h3>No matching cases</h3>
+            <p>Try a different case ID, condition, or triage term.</p>
+          </div>
+        )}
+      </section>
+      <SafetyNote compact />
+    </main>
+  );
+}
+
+function GuidePage({ onStart }: { onStart: () => void }) {
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("All");
+  const [selected, setSelected] = useState<(typeof conditions)[number] | null>(null);
+  const categories = ["All", "Infectious", "Inflammatory", "Lesions"];
+  const filtered = conditions.filter(
+    (item) =>
+      (category === "All" ||
+        (category === "Lesions"
+          ? !["Infectious", "Inflammatory"].includes(item.type)
+          : item.type === category)) &&
+      (item.name + " " + (item.subtitle || "") + " " + item.summary)
+        .toLowerCase()
+        .includes(query.toLowerCase()),
+  );
+  return (
+    <main id="main-content" className="page">
+      <PageIntro
+        eyebrow="Clinical reference"
+        title="Condition guide"
+        description="Plain-language reference information for the six skin-condition classes supported by DermXplain."
+        action={
+          <button className="button primary" onClick={onStart}>
+            <Icon name="scan" /> Start assessment
+          </button>
+        }
+      />
+      <section className="guide-search">
+        <label className="search-field large">
+          <Icon name="search" />
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search conditions or visual signs…"
+          />
+          <span className="sr-only">Search condition guide</span>
+        </label>
+        <div className="category-tabs">
+          {categories.map((item) => (
+            <button
+              className={category === item ? "active" : ""}
+              onClick={() => setCategory(item)}
+              key={item}
+            >
+              {item}
+            </button>
+          ))}
+        </div>
+      </section>
+      <section className="condition-grid">
+        {filtered.map((item, index) => (
+          <article className="condition-card" key={item.name}>
+            <div className={"condition-visual " + item.color}>
+              <span>{String(index + 1).padStart(2, "0")}</span>
+              <Icon
+                name={
+                  item.type.includes("specialist")
+                    ? "alert"
+                    : item.type.includes("Benign")
+                      ? "eye"
+                      : item.type === "Infectious"
+                        ? "scan"
+                        : "spark"
+                }
+                size={33}
+              />
+            </div>
+            <div className="condition-body">
+              <span className="condition-type">{item.type}</span>
+              <h2>{item.name}</h2>
+              {item.subtitle && <small>{item.subtitle}</small>}
+              <p>{item.summary}</p>
+              <button className="text-link" onClick={() => setSelected(item)}>
+                View signs and guidance <Icon name="arrow" size={17} />
+              </button>
+            </div>
+          </article>
+        ))}
+      </section>
+      {filtered.length === 0 && (
+        <div className="empty-state guide-empty">
+          <Icon name="search" size={30} />
+          <h3>No conditions found</h3>
+          <p>Try another search term or category.</p>
+        </div>
+      )}
+      <section className="triage-guide">
+        <div className="section-title">
+          <div>
+            <span className="eyebrow">Action framework</span>
+            <h2>Four levels of triage guidance</h2>
+            <p>The recommendation combines classification confidence with safety-focused rules.</p>
+          </div>
+        </div>
+        <div className="tier-grid">
+          <div className="self">
+            <span>01</span>
+            <h3>Self-manageable</h3>
+            <p>Education and monitoring, with return advice if the lesion changes.</p>
+          </div>
+          <div className="consult">
+            <span>02</span>
+            <h3>Prompt RHU consultation</h3>
+            <p>Assessment and first-line management at the local health unit.</p>
+          </div>
+          <div className="urgent">
+            <span>03</span>
+            <h3>Urgent referral</h3>
+            <p>Dermatology review at the next available specialist appointment.</p>
+          </div>
+          <div className="emergency">
+            <span>04</span>
+            <h3>Emergency referral</h3>
+            <p>Expedited specialist consultation and biopsy consideration.</p>
+          </div>
+        </div>
+      </section>
+      <SafetyNote />
+      {selected && (
+        <div className="modal-backdrop" onClick={() => setSelected(null)}>
+          <article
+            className="condition-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="condition-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button className="modal-close" aria-label="Close" onClick={() => setSelected(null)}>
+              <Icon name="close" />
+            </button>
+            <div className={"condition-modal-art " + selected.color}>
+              <Icon name={selected.type.includes("specialist") ? "alert" : "scan"} size={38} />
+            </div>
+            <span className="condition-type">{selected.type}</span>
+            <h2 id="condition-title">{selected.name}</h2>
+            {selected.subtitle && <h3>{selected.subtitle}</h3>}
+            <p>{selected.summary}</p>
+            <h4>Common visual signs</h4>
+            <ul>
+              {selected.signs.map((sign) => (
+                <li key={sign}>
+                  <Icon name="check" size={17} />
+                  {sign}
+                </li>
+              ))}
+            </ul>
+            <div className="modal-caution">
+              <Icon name="info" />
+              <p>
+                Visual signs can overlap across conditions. Use this guide as a reference—not as a
+                standalone diagnosis.
+              </p>
+            </div>
+            <button
+              className="button primary full"
+              onClick={() => {
+                setSelected(null);
+                onStart();
+              }}
+            >
+              Start an assessment
+            </button>
+          </article>
+        </div>
+      )}
+    </main>
+  );
+}
+
+function SafetyNote({ compact = false }: { compact?: boolean }) {
+  return (
+    <div className={"safety-note " + (compact ? "compact" : "")}>
+      <Icon name="shield" />
+      <p>
+        <strong>Clinical decision support—not a diagnosis.</strong>
+        <span>
+          {" "}
+          Always consider the patient’s history, symptoms, and full clinical presentation. If the
+          patient appears acutely unwell, follow your RHU emergency protocol.
+        </span>
+      </p>
+    </div>
+  );
+}
+
+function AccessibilityPanel({
+  largeText,
+  highContrast,
+  reduceMotion,
+  onToggle,
+  onClose,
+}: {
+  largeText: boolean;
+  highContrast: boolean;
+  reduceMotion: boolean;
+  onToggle: (key: "largeText" | "highContrast" | "reduceMotion") => void;
+  onClose: () => void;
+}) {
+  const options = [
+    {
+      key: "largeText" as const,
+      title: "Larger text",
+      desc: "Increase text size across the interface",
+      icon: "Aa",
+    },
+    {
+      key: "highContrast" as const,
+      title: "High contrast",
+      desc: "Strengthen colors, borders, and controls",
+      icon: "◐",
+    },
+    {
+      key: "reduceMotion" as const,
+      title: "Reduce motion",
+      desc: "Minimize transitions and movement",
+      icon: "→",
+    },
+  ];
+  const values = { largeText, highContrast, reduceMotion };
+  return (
+    <div className="panel-backdrop" onClick={onClose}>
+      <aside
+        className="access-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="access-title"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="panel-head">
+          <span>
+            <Icon name="accessibility" size={25} />
+          </span>
+          <div>
+            <small>Display preferences</small>
+            <h2 id="access-title">Accessibility</h2>
+          </div>
+          <button
+            className="modal-close"
+            onClick={onClose}
+            aria-label="Close accessibility settings"
+          >
+            <Icon name="close" />
+          </button>
+        </div>
+        <p>Adjust the interface for more comfortable reading. Changes apply immediately.</p>
+        <div className="access-options">
+          {options.map((option) => (
+            <button
+              key={option.key}
+              className={values[option.key] ? "selected" : ""}
+              onClick={() => onToggle(option.key)}
+              aria-pressed={values[option.key]}
+            >
+              <i>{option.icon}</i>
+              <span>
+                <strong>{option.title}</strong>
+                <small>{option.desc}</small>
+              </span>
+              <b>
+                <i></i>
+              </b>
+            </button>
+          ))}
+        </div>
+        <div className="access-note">
+          <Icon name="info" />
+          <p>
+            DermXplain supports keyboard navigation, screen readers, visible focus indicators, and
+            comfortable touch targets.
+          </p>
+        </div>
+        <button className="button primary full" onClick={onClose}>
+          Apply preferences
+        </button>
+      </aside>
+    </div>
+  );
+}
+
+function HelpModal({ onClose }: { onClose: () => void }) {
+  const [view, setView] = useState<"menu" | "quick" | "privacy">("menu");
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <article
+        className="help-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="help-title"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <button className="modal-close" onClick={onClose} aria-label="Close help">
+          <Icon name="close" />
+        </button>
+        {view === "menu" && (
+          <>
+            <span className="help-art">
+              <Icon name="help" size={31} />
+            </span>
+            <h2 id="help-title">How can we help?</h2>
+            <p>
+              DermXplain guides you through every assessment. For clinical concerns, follow your RHU
+              protocols. For technical support, contact your system administrator.
+            </p>
+            <div className="help-links">
+              <button onClick={() => setView("quick")}>
+                <Icon name="book" />
+                Read the quick-start guide
+                <Icon name="arrow" size={17} />
+              </button>
+              <button onClick={() => setView("privacy")}>
+                <Icon name="shield" />
+                Review privacy and safety
+                <Icon name="arrow" size={17} />
+              </button>
+            </div>
+          </>
+        )}
+        {view === "quick" && (
+          <>
+            <button className="modal-back-button" onClick={() => setView("menu")}>
+              ← Help center
+            </button>
+            <span className="help-art">
+              <Icon name="book" size={31} />
+            </span>
+            <h2 id="help-title">Quick-start guide</h2>
+            <p>Complete a safe assessment in four clear steps.</p>
+            <div className="quick-guide-list">
+              <div>
+                <b>1</b>
+                <span>
+                  <strong>Check urgent warning signs</strong>
+                  <small>Follow RHU emergency protocol before using the classifier.</small>
+                </span>
+              </div>
+              <div>
+                <b>2</b>
+                <span>
+                  <strong>Add a clear image</strong>
+                  <small>Use even light, steady focus, and include nearby healthy skin.</small>
+                </span>
+              </div>
+              <div>
+                <b>3</b>
+                <span>
+                  <strong>Add clinical context</strong>
+                  <small>Record body location, duration, symptoms, and warning signs.</small>
+                </span>
+              </div>
+              <div>
+                <b>4</b>
+                <span>
+                  <strong>Review before acting</strong>
+                  <small>Check confidence, the heatmap, limitations, and triage guidance.</small>
+                </span>
+              </div>
+            </div>
+          </>
+        )}
+        {view === "privacy" && (
+          <>
+            <button className="modal-back-button" onClick={() => setView("menu")}>
+              ← Help center
+            </button>
+            <span className="help-art">
+              <Icon name="shield" size={31} />
+            </span>
+            <h2 id="help-title">Privacy and safety</h2>
+            <p>
+              DermXplain is designed to minimize patient-data exposure and support—not
+              replace—clinical judgment.
+            </p>
+            <div className="privacy-list">
+              <div>
+                <Icon name="lock" />
+                <p>
+                  <strong>On-device processing</strong>
+                  <small>
+                    Images are analyzed locally and are not uploaded to an external server.
+                  </small>
+                </p>
+              </div>
+              <div>
+                <Icon name="history" />
+                <p>
+                  <strong>Local case history</strong>
+                  <small>
+                    Assessment records remain on this device and should use anonymous case IDs.
+                  </small>
+                </p>
+              </div>
+              <div>
+                <Icon name="alert" />
+                <p>
+                  <strong>Emergency care comes first</strong>
+                  <small>Never delay urgent evaluation while waiting for image analysis.</small>
+                </p>
+              </div>
+              <div>
+                <Icon name="eye" />
+                <p>
+                  <strong>Human oversight is required</strong>
+                  <small>A qualified healthcare professional makes the final decision.</small>
+                </p>
+              </div>
+            </div>
+            <div className="modal-caution">
+              <Icon name="info" />
+              <p>
+                Before real deployment, local retention, deletion, consent, and device-security
+                policies must be approved by the responsible institution.
+              </p>
+            </div>
+          </>
+        )}
+        <button className="button primary full" onClick={onClose}>
+          {view === "menu" ? "Done" : "Close guide"}
+        </button>
+      </article>
+    </div>
+  );
+}
+
+function ProfileModal({ onClose }: { onClose: () => void }) {
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <article
+        className="profile-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="profile-title"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <button className="modal-close" onClick={onClose} aria-label="Close profile">
+          <Icon name="close" />
+        </button>
+        <span className="profile-avatar-large">AM</span>
+        <h2 id="profile-title">Alex Mendoza</h2>
+        <p>RHU Health Worker · Davao Region</p>
+        <div className="profile-details">
+          <div>
+            <small>Preferred language</small>
+            <strong>English</strong>
+          </div>
+          <div>
+            <small>Local case storage</small>
+            <strong>4 of 20 cases</strong>
+          </div>
+          <div>
+            <small>Offline model</small>
+            <strong className="ready-text">Ready</strong>
+          </div>
+        </div>
+        <div className="modal-caution">
+          <Icon name="lock" />
+          <p>This prototype stores preferences and draft progress only on this device.</p>
+        </div>
+        <button className="button primary full" onClick={onClose}>
+          Done
+        </button>
+      </article>
+    </div>
+  );
+}
+
 export default function App() {
-  return <main style={{ padding: 40, fontFamily: "Manrope" }}><h1>DermXplain</h1><p>Waiting for the Figma Make export.</p></main>;
+  const [page, setPage] = useState<Page>("home");
+  const [resultMode, setResultMode] = useState(false);
+  const [uncertainMode, setUncertainMode] = useState(false);
+  const [accessibilityOpen, setAccessibilityOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [language, setLanguage] = useState<Language>("en");
+  const [prefs, setPrefs] = useState({
+    largeText: false,
+    highContrast: false,
+    reduceMotion: false,
+  });
+  const go = (next: Page) => {
+    setResultMode(false);
+    setUncertainMode(false);
+    setPage(next);
+    window.scrollTo({ top: 0, behavior: prefs.reduceMotion ? "auto" : "smooth" });
+  };
+  const showResult = (uncertain = false) => {
+    setResultMode(true);
+    setUncertainMode(uncertain);
+    setPage("assessment");
+    window.scrollTo({ top: 0, behavior: "auto" });
+  };
+  useEffect(() => {
+    document.documentElement.lang = language;
+    localStorage.setItem("dermxplain-language", language);
+  }, [language]);
+  const classes = [
+    "app",
+    prefs.largeText ? "large-text" : "",
+    prefs.highContrast ? "high-contrast" : "",
+    prefs.reduceMotion ? "reduce-motion" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return (
+    <div className={classes}>
+      <Header
+        page={page}
+        language={language}
+        onPage={go}
+        onLanguage={setLanguage}
+        onAccessibility={() => setAccessibilityOpen(true)}
+        onHelp={() => setHelpOpen(true)}
+        onProfile={() => setProfileOpen(true)}
+      />
+      {page === "home" && <HomePage language={language} onPage={go} onResult={showResult} />}
+      {page === "assessment" && (
+        <AssessmentPage
+          key={resultMode ? (uncertainMode ? "uncertain" : "result") : "new"}
+          initialStage={resultMode ? "result" : "safety"}
+          initialUncertain={uncertainMode}
+          onDone={() => go("home")}
+        />
+      )}
+      {page === "history" && <HistoryPage onResult={showResult} />}
+      {page === "guide" && <GuidePage onStart={() => go("assessment")} />}
+      <nav className="mobile-nav" aria-label="Mobile navigation">
+        {nav.map((item, index) => (
+          <button
+            key={item.id}
+            className={page === item.id ? "active" : ""}
+            onClick={() => go(item.id)}
+            aria-current={page === item.id ? "page" : undefined}
+          >
+            <Icon name={item.icon} />
+            <span>{localized[language].short[index]}</span>
+          </button>
+        ))}
+      </nav>
+      {accessibilityOpen && (
+        <AccessibilityPanel
+          {...prefs}
+          onToggle={(key) => setPrefs((current) => ({ ...current, [key]: !current[key] }))}
+          onClose={() => setAccessibilityOpen(false)}
+        />
+      )}
+      {helpOpen && <HelpModal onClose={() => setHelpOpen(false)} />}
+      {profileOpen && <ProfileModal onClose={() => setProfileOpen(false)} />}
+    </div>
+  );
 }

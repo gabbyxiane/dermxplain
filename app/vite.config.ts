@@ -21,13 +21,13 @@ export default defineConfig({
       registerType: "autoUpdate",
       includeAssets: ["favicon.png", "icons/*.png", "assets/*"],
       manifest: {
-        name: "DermXplain",
-        short_name: "DermXplain",
-        description: "Explainable, offline skin-condition decision support for Rural Health Units",
+        name: "DermXplain Clinical Decision Support",
+        short_name: "DermXplain Clinical Decision Support",
+        description: "Offline-capable, explainable skin assessment and triage support for rural healthcare workers.",
         theme_color: "#102f43",
-        background_color: "#eff7f8",
+        background_color: "#e9f3f8",
         display: "standalone",
-        orientation: "portrait",
+        orientation: "any",
         icons: [
           { src: "icons/icon-192.png", sizes: "192x192", type: "image/png" },
           { src: "icons/icon-512.png", sizes: "512x512", type: "image/png" },
