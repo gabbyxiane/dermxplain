@@ -41,7 +41,6 @@ CFG = dict(
     fitz_csv="/kaggle/input/fitzpatrick17k/fitzpatrick17k.csv",
     fitz_img_root="/kaggle/input/fitzpatrick17k",
     scabatlas_root="/kaggle/input/scabatlas",          # private Kaggle copy of the Mendeley dataset
-    skindiseasebd_root="/kaggle/input/skindiseasebd",  # private Kaggle copy (Raw_Images.zip only)
     work="/kaggle/working",
     # --- training (proposal Table 8) ---
     batch=32, lr1=1e-4, lr2=1e-5, wd=1e-4,
@@ -80,14 +79,16 @@ if os.path.exists("/kaggle") and not os.environ.get("DERMX_CFG"):
     CFG["fitz_csv"] = (find(CFG["fitz_img_root"], "fitzpatrick17k*.csv") or [""])[0]
 
 # %% [markdown]
-# ## 0. Attach the two Mendeley datasets (uploaded to Kaggle as private datasets)
-# ScabAtlas (CC BY 4.0, doi:10.17632/6scrcbtzbx.1) and SkinDiseaseBD Raw_Images.zip only
-# (CC BY-NC 4.0, doi:10.17632/9ggd3shdr7.3; its other zips are augmented copies that would leak
-# between train and test). Mendeley blocks scripted downloads, so they are downloaded in a browser
-# and uploaded to Kaggle. If one is missing, the pipeline says so and continues without it.
+# ## 0. Attach ScabAtlas (uploaded to Kaggle as a private dataset)
+# ScabAtlas (CC BY 4.0, doi:10.17632/6scrcbtzbx.1). Mendeley blocks scripted downloads, so it is
+# downloaded in a browser, uploaded to Kaggle and added as a notebook input. If missing, the
+# pipeline says so and continues without it.
+# Deviation (Dec 5): SkinDiseaseBD (doi:10.17632/9ggd3shdr7.3) is dropped. Its Raw_Images.zip is
+# one flat folder of 197 unlabelled images, and its labelled archives are augmented copies that
+# would leak between train and test.
 
 # %%
-MENDELEY_ON_KAGGLE = dict(scabatlas_root="gabxiane/scabatlas", skindiseasebd_root="gabxiane/skindiseasebd")
+MENDELEY_ON_KAGGLE = dict(scabatlas_root="gabxiane/scabatlas")
 if os.path.exists("/kaggle") and not os.environ.get("DERMX_CFG"):
     import kagglehub
     for key, slug in MENDELEY_ON_KAGGLE.items():
@@ -197,9 +198,6 @@ def load_folder_dataset(root, name, label_map, skip=r"augment"):
 parts = [load_isic2019(), load_dermnet(), load_fitzpatrick()]
 if os.path.exists(CFG["scabatlas_root"]):
     parts.append(load_folder_dataset(CFG["scabatlas_root"], "ScabAtlas", [(r"scabies", "scabies")]))
-if os.path.exists(CFG["skindiseasebd_root"]):
-    parts.append(load_folder_dataset(CFG["skindiseasebd_root"], "SkinDiseaseBD",
-                                     [(r"scabies", "scabies"), (r"tinea|ringworm", "tinea"), (r"eczema", "atopic_dermatitis")]))
 corpus = pd.concat([p for p in parts if len(p)], ignore_index=True)
 print(pd.crosstab(corpus["label"], corpus["source"], margins=True))
 
