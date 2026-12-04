@@ -1,4 +1,8 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { analyze, checkQuality, ensureModel, type Analysis, type QualityReport } from "./ml/model";
+import { CLASS_INFO, TIER_INFO, className } from "./ml/content";
+import { nextCaseId, saveCase } from "./ml/history";
+import { drawOverlay } from "./ml/gradcampp.js";
 
 // Resolved against Vite's base path so the app works at / (dev) and /dermxplain/ (GitHub Pages)
 const DEMO_IMAGE = `${import.meta.env.BASE_URL}assets/demo-lesion.png`;
@@ -656,26 +660,57 @@ function AssessmentPage({
 }) {
   const [stage, setStage] = useState<AssessmentStage>(initialStage);
   const [selected, setSelected] = useState(initialStage === "review" || initialStage === "result");
-  const [quality, setQuality] = useState<"idle" | "passed">(
+  const [quality, setQuality] = useState<"idle" | "checking" | "passed" | "failed">(
     initialStage === "review" || initialStage === "result" ? "passed" : "idle",
   );
+  const [qualityReport, setQualityReport] = useState<QualityReport | null>(null);
   const [imageSrc, setImageSrc] = useState(DEMO_IMAGE);
   const [redFlags, setRedFlags] = useState<string[]>([]);
   const [safetyAcknowledged, setSafetyAcknowledged] = useState(false);
+  const [location, setLocation] = useState("Arm");
+  const [duration, setDuration] = useState("1–4 weeks");
+  const [analysis, setAnalysis] = useState<Analysis | null>(null);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [analysisError, setAnalysisError] = useState<string | null>(null);
+  const [caseId] = useState(nextCaseId);
   const stages: AssessmentStage[] = ["safety", "capture", "review", "result"];
   useEffect(() => {
     localStorage.setItem("dermxplain-draft-stage", stage);
   }, [stage]);
-  const selectImage = () => {
-    setImageSrc(DEMO_IMAGE);
+  useEffect(() => {
+    ensureModel().catch(() => undefined); // warm up the runtime while the user reads the safety step
+  }, []);
+  const useImage = async (src: string) => {
+    setImageSrc(src);
     setSelected(true);
-    setQuality("passed");
+    setAnalysis(null);
+    setQuality("checking");
+    try {
+      const report = await checkQuality(src);
+      setQualityReport(report);
+      setQuality(report.ok ? "passed" : "failed");
+    } catch {
+      setQualityReport(null);
+      setQuality("failed");
+    }
   };
+  const selectImage = () => useImage(DEMO_IMAGE);
   const chooseFile = (file?: File) => {
     if (!file) return;
-    setImageSrc(URL.createObjectURL(file));
-    setSelected(true);
-    setQuality("passed");
+    useImage(URL.createObjectURL(file));
+  };
+  const runAnalysis = async () => {
+    setAnalyzing(true);
+    setAnalysisError(null);
+    try {
+      const result = await analyze(imageSrc);
+      setAnalysis(result);
+      setStage("result");
+    } catch (error) {
+      setAnalysisError(error instanceof Error ? error.message : "Analysis failed");
+    } finally {
+      setAnalyzing(false);
+    }
   };
   return (
     <main id="main-content" className="page">
@@ -842,7 +877,7 @@ function AssessmentPage({
                     <Icon name="camera" size={35} />
                   </span>
                   <h3>Add a skin image</h3>
-                  <p>For this prototype, use the prepared demonstration image.</p>
+                  <p>Take or choose a photo, or try the demonstration image.</p>
                   <div>
                     <button className="button primary" onClick={selectImage}>
                       <Icon name="camera" /> Use demo image
@@ -852,6 +887,15 @@ function AssessmentPage({
                       <input
                         type="file"
                         accept="image/png,image/jpeg"
+                        onChange={(event) => chooseFile(event.target.files?.[0])}
+                      />
+                    </label>
+                    <label className="button outline file-button">
+                      <Icon name="camera" /> Take photo
+                      <input
+                        type="file"
+                        accept="image/*"
+                        capture="environment"
                         onChange={(event) => chooseFile(event.target.files?.[0])}
                       />
                     </label>
@@ -881,13 +925,44 @@ function AssessmentPage({
                   <small>Images are processed locally and never sent to a server.</small>
                 </p>
               </div>
+              {quality === "checking" && (
+                <div className="quality-report">
+                  <Icon name="clock" />
+                  <p>
+                    <strong>Checking image quality…</strong>
+                    <small>Looking at focus and lighting on this device.</small>
+                  </p>
+                </div>
+              )}
               {quality === "passed" && (
                 <div className="quality-report">
                   <Icon name="check" />
                   <p>
                     <strong>Image quality passed</strong>
+                    <small>Focus and lighting are suitable for analysis.</small>
+                  </p>
+                </div>
+              )}
+              {quality === "failed" && (
+                <div className="quality-report quality-warning" role="status">
+                  <Icon name="alert" />
+                  <p>
+                    <strong>Consider retaking the photo</strong>
                     <small>
-                      Focus, lighting, framing, and skin visibility are suitable for analysis.
+                      {qualityReport
+                        ? qualityReport.problems
+                            .map(
+                              (p) =>
+                                ({
+                                  too_dark: "The image is too dark.",
+                                  too_bright: "The image is overexposed.",
+                                  blurry: "The image looks blurry.",
+                                  too_small: "The image resolution is too low.",
+                                })[p],
+                            )
+                            .join(" ")
+                        : "The image could not be checked."}{" "}
+                      You can continue, but results may be less reliable.
                     </small>
                   </p>
                 </div>
@@ -900,7 +975,7 @@ function AssessmentPage({
             </button>
             <button
               className="button primary"
-              disabled={!selected || quality !== "passed"}
+              disabled={!selected || quality === "checking" || quality === "idle"}
               onClick={() => setStage("review")}
             >
               Continue to clinical context <Icon name="arrow" size={18} />
@@ -931,12 +1006,12 @@ function AssessmentPage({
               className="context-form"
               onSubmit={(event) => {
                 event.preventDefault();
-                setStage("result");
+                runAnalysis();
               }}
             >
               <label>
                 Where is the concern located?
-                <select defaultValue="Arm">
+                <select value={location} onChange={(event) => setLocation(event.target.value)}>
                   <option>Arm</option>
                   <option>Leg</option>
                   <option>Torso</option>
@@ -946,7 +1021,7 @@ function AssessmentPage({
               </label>
               <label>
                 How long has it been present?
-                <select defaultValue="1–4 weeks">
+                <select value={duration} onChange={(event) => setDuration(event.target.value)}>
                   <option>Less than 1 week</option>
                   <option>1–4 weeks</option>
                   <option>More than 1 month</option>
@@ -982,10 +1057,19 @@ function AssessmentPage({
                 <button type="button" className="button ghost" onClick={() => setStage("capture")}>
                   Back
                 </button>
-                <button className="button primary">
-                  <Icon name="spark" /> Analyze on this device
+                <button className="button primary" disabled={analyzing}>
+                  <Icon name="spark" /> {analyzing ? "Analyzing on this device…" : "Analyze on this device"}
                 </button>
               </div>
+              {analysisError && (
+                <div className="quality-report quality-warning" role="alert">
+                  <Icon name="alert" />
+                  <p>
+                    <strong>The analysis could not run</strong>
+                    <small>{analysisError}. Check that the app finished installing, then try again.</small>
+                  </p>
+                </div>
+              )}
             </form>
           </div>
         </section>
@@ -998,7 +1082,10 @@ function AssessmentPage({
       {stage === "result" && (
         <ResultView
           imageSrc={imageSrc}
-          uncertain={initialUncertain}
+          uncertain={analysis ? analysis.uncertain : initialUncertain}
+          analysis={analysis}
+          caseId={caseId}
+          onSave={analysis ? () => saveCase(caseId, analysis, location, duration) : undefined}
           onRetake={() => {
             setSelected(false);
             setQuality("idle");
@@ -1011,19 +1098,68 @@ function AssessmentPage({
   );
 }
 
+/** Draws the model's input crop with the Grad-CAM++ map on top (bilinear-upsampled from 7x7). */
+function HeatmapCanvas({ analysis, show }: { analysis: Analysis; show: boolean }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas) return;
+    const img = new Image();
+    img.onload = () => {
+      const ctx = canvas.getContext("2d")!;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      // an all-zero map (no positive evidence) would tint the whole photo blue, so skip it
+      if (show && analysis.cam.some((v) => v > 0)) drawOverlay(canvas, analysis.cam, analysis.camH, analysis.camW, 0.45);
+    };
+    img.src = analysis.cropUrl;
+  }, [analysis, show]);
+  return (
+    <canvas
+      ref={ref}
+      width={448}
+      height={448}
+      className="heatmap-canvas"
+      role="img"
+      aria-label={show ? "Skin image with Grad-CAM++ heatmap overlay" : "Skin image analysed by the model"}
+    />
+  );
+}
+
+function pct(p: number) {
+  return `${Math.round(p * 100)}%`;
+}
+
 function ResultView({
   imageSrc = DEMO_IMAGE,
   uncertain = false,
+  analysis = null,
+  caseId = "DX–0249",
+  onSave,
   onRetake,
   onFinish,
 }: {
   imageSrc?: string;
   uncertain?: boolean;
+  analysis?: Analysis | null;
+  caseId?: string;
+  onSave?: () => void;
   onRetake?: () => void;
   onFinish: () => void;
 }) {
   const [heatmap, setHeatmap] = useState(true);
   const [modelInfo, setModelInfo] = useState(false);
+  // With a live analysis, everything below comes from the model; without one (history demo
+  // entries), the original prototype content is shown.
+  const top = analysis?.top3[0];
+  const tier = analysis ? TIER_INFO[analysis.tier] : null;
+  const when = analysis
+    ? analysis.createdAt.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })
+    : "Today, 9:41 AM";
+  const finish = () => {
+    onSave?.();
+    onFinish();
+  };
   if (uncertain) {
     return (
       <div className="uncertain-layout">
@@ -1040,18 +1176,29 @@ function ResultView({
           <div className="uncertain-score">
             <div>
               <small>Leading possibilities</small>
-              <strong>
-                Tinea <span>46%</span>
-              </strong>
-              <strong>
-                Atopic dermatitis <span>41%</span>
-              </strong>
+              {analysis ? (
+                analysis.top3.slice(0, 2).map((item) => (
+                  <strong key={item.cls}>
+                    {CLASS_INFO[item.cls].name} <span>{pct(item.p)}</span>
+                  </strong>
+                ))
+              ) : (
+                <>
+                  <strong>
+                    Tinea <span>46%</span>
+                  </strong>
+                  <strong>
+                    Atopic dermatitis <span>41%</span>
+                  </strong>
+                </>
+              )}
             </div>
             <div className="close-result">
               <Icon name="info" />
               <p>
-                The top two results are within 10%, so DermXplain will not recommend a
-                classification.
+                {analysis && analysis.top3[0].p < 0.5
+                  ? "The top result is below 50% confidence, so DermXplain will not recommend a classification."
+                  : "The top two results are within 10%, so DermXplain will not recommend a classification."}
               </p>
             </div>
           </div>
@@ -1080,8 +1227,8 @@ function ResultView({
             </div>
           </div>
           <div className="card-actions inline">
-            <button className="button outline" onClick={onFinish}>
-              Return to home
+            <button className="button outline" onClick={finish}>
+              Save and return home
             </button>
             <button className="button primary" onClick={onRetake ?? onFinish}>
               <Icon name="camera" /> Retake image
@@ -1125,31 +1272,68 @@ function ResultView({
             <span className="success-pill">
               <Icon name="check" size={16} /> Analysis complete
             </span>
-            <span>Case DX–0249 · Today, 9:41 AM</span>
+            <span>
+              Case {caseId} · {when}
+            </span>
           </div>
           <div className="classification">
             <div>
               <small>Most likely classification</small>
-              <h2>
-                Tinea <span>(dermatophytosis)</span>
-              </h2>
-              <p>
-                The image shares visual patterns commonly associated with a superficial fungal skin
-                infection.
-              </p>
+              {top ? (
+                <>
+                  <h2>
+                    {CLASS_INFO[top.cls].name}{" "}
+                    {CLASS_INFO[top.cls].subtitle && <span>({CLASS_INFO[top.cls].subtitle})</span>}
+                  </h2>
+                  <p>The image shares visual patterns commonly associated with {CLASS_INFO[top.cls].pattern}.</p>
+                </>
+              ) : (
+                <>
+                  <h2>
+                    Tinea <span>(dermatophytosis)</span>
+                  </h2>
+                  <p>
+                    The image shares visual patterns commonly associated with a superficial fungal skin
+                    infection.
+                  </p>
+                </>
+              )}
             </div>
             <div className="score">
-              <strong>82%</strong>
+              <strong>{top ? pct(top.p) : "82%"}</strong>
               <span>confidence</span>
             </div>
           </div>
           <div className="score-track">
-            <i style={{ width: "82%" }}></i>
+            <i style={{ width: top ? pct(top.p) : "82%" }}></i>
           </div>
           <div className="track-labels">
             <span>Lower confidence</span>
             <span>Higher confidence</span>
           </div>
+          {analysis && (
+            <ol className="top3-list" aria-label="Top three possibilities">
+              {analysis.top3.map((item, rank) => (
+                <li key={item.cls}>
+                  <b>{rank + 1}</b>
+                  <span>{className(item.cls)}</span>
+                  <i>
+                    <em style={{ width: pct(item.p) }}></em>
+                  </i>
+                  <strong>{pct(item.p)}</strong>
+                </li>
+              ))}
+            </ol>
+          )}
+          {analysis?.modelVersion.includes("untrained") && (
+            <div className="caution-callout" role="note">
+              <Icon name="alert" />
+              <p>
+                <strong>Test model.</strong> This build uses an untrained placeholder model, so these
+                numbers are meaningless. The trained model replaces it after training finishes.
+              </p>
+            </div>
+          )}
         </section>
         <section className="result-card">
           <div className="section-title">
@@ -1171,9 +1355,18 @@ function ResultView({
           </div>
           <div className="explanation-grid">
             <div className="explanation-image">
-              <img src={imageSrc} alt="Assessed skin concern" />
-              {heatmap && <span className="heatmap"></span>}
-              <small>Grad-CAM++ visual explanation</small>
+              {analysis ? (
+                <HeatmapCanvas analysis={analysis} show={heatmap} />
+              ) : (
+                <>
+                  <img src={imageSrc} alt="Assessed skin concern" />
+                  {heatmap && <span className="heatmap"></span>}
+                </>
+              )}
+              <small>
+                Grad-CAM++ visual explanation
+                {analysis ? ` · ${Math.round(analysis.inferenceMs)} ms on this device` : ""}
+              </small>
             </div>
             <div className="explanation-copy">
               <div className="influence-legend">
@@ -1183,16 +1376,25 @@ function ResultView({
                 <span>Higher influence</span>
               </div>
               <h3>What the model focused on</h3>
-              <p>
-                The highlighted area follows the ring-shaped border of the visible skin change—a
-                pattern often associated with tinea.
-              </p>
+              {top ? (
+                <p>
+                  Warmer areas raised the {CLASS_INFO[top.cls].name.toLowerCase()} score the most. The
+                  map is computed on this device from the model&apos;s last convolutional layer.
+                </p>
+              ) : (
+                <p>
+                  The highlighted area follows the ring-shaped border of the visible skin change—a
+                  pattern often associated with tinea.
+                </p>
+              )}
               <div className="positive-callout">
                 <Icon name="check" />
                 <p>
-                  <strong>Focus overlaps the concern</strong>
+                  <strong>{top ? "Check where the model looked" : "Focus overlaps the concern"}</strong>
                   <small>
-                    The model focused on the visible skin change rather than the background.
+                    {top
+                      ? "Trust the result more if the warm area sits on the skin change, and less if it sits on background, hair, or a ruler."
+                      : "The model focused on the visible skin change rather than the background."}
                   </small>
                 </p>
               </div>
@@ -1207,34 +1409,36 @@ function ResultView({
           </div>
         </section>
       </div>
-      <aside className="triage-panel">
+      <aside className={"triage-panel" + (tier ? ` tier-${tier.tone}` : "")}>
         <span className="eyebrow amber">Recommended next step</span>
         <span className="triage-symbol">
-          <Icon name="clock" size={27} />
+          <Icon name={tier && tier.tone !== "consult" ? (tier.tone === "self" ? "check" : "alert") : "clock"} size={27} />
         </span>
-        <h2>Prompt RHU consultation</h2>
+        <h2>{tier ? tier.title : "Prompt RHU consultation"}</h2>
         <p>
-          The patient should be assessed at the Rural Health Unit for confirmation and appropriate
-          first-line management.
+          {tier
+            ? tier.summary
+            : "The patient should be assessed at the Rural Health Unit for confirmation and appropriate first-line management."}
         </p>
         <div className="time-box">
           <small>Suggested timeframe</small>
-          <strong>Within the next 2–3 days</strong>
+          <strong>{tier ? tier.timeframe : "Within the next 2–3 days"}</strong>
         </div>
-        <h3>At the consultation</h3>
+        <h3>{tier?.tone === "self" ? "Advice to give" : "At the consultation"}</h3>
         <ul>
-          <li>
-            <Icon name="check" size={17} />
-            Review symptoms and exposure history
-          </li>
-          <li>
-            <Icon name="check" size={17} />
-            Confirm with clinical examination
-          </li>
-          <li>
-            <Icon name="check" size={17} />
-            Use an NTSP teleconsult if uncertain
-          </li>
+          {(tier
+            ? tier.steps
+            : [
+                "Review symptoms and exposure history",
+                "Confirm with clinical examination",
+                "Use an NTSP teleconsult if uncertain",
+              ]
+          ).map((step) => (
+            <li key={step}>
+              <Icon name="check" size={17} />
+              {step}
+            </li>
+          ))}
         </ul>
         <div className="urgent-note">
           <Icon name="alert" />
@@ -1246,16 +1450,32 @@ function ResultView({
             </small>
           </p>
         </div>
-        <button className="button primary full" onClick={onFinish}>
+        <button className="button primary full" onClick={finish}>
           Save and finish <Icon name="arrow" size={18} />
         </button>
         <button
           className="button outline full"
           onClick={() =>
-            downloadText(
-              "DermXplain-DX-0249-summary.txt",
-              "DermXplain assessment summary\n\nCase: DX–0249\nClassification: Tinea (dermatophytosis)\nConfidence: 82%\nRecommended action: Prompt RHU consultation within 2–3 days\n\nDecision support only—not a confirmed diagnosis.",
-            )
+            analysis && tier
+              ? downloadText(
+                  `DermXplain-${caseId}-summary.txt`,
+                  [
+                    "DermXplain assessment summary",
+                    "",
+                    `Case: ${caseId}`,
+                    `Date: ${when}`,
+                    `Most likely: ${className(analysis.top3[0].cls)} (${pct(analysis.top3[0].p)})`,
+                    `Top 3: ${analysis.top3.map((t) => `${CLASS_INFO[t.cls].name} ${pct(t.p)}`).join(", ")}`,
+                    `Recommended action: ${tier.title} (${tier.timeframe})`,
+                    `Model: ${analysis.modelVersion}`,
+                    "",
+                    "Decision support only—not a confirmed diagnosis.",
+                  ].join("\n"),
+                )
+              : downloadText(
+                  "DermXplain-DX-0249-summary.txt",
+                  "DermXplain assessment summary\n\nCase: DX–0249\nClassification: Tinea (dermatophytosis)\nConfidence: 82%\nRecommended action: Prompt RHU consultation within 2–3 days\n\nDecision support only—not a confirmed diagnosis.",
+                )
           }
         >
           <Icon name="download" size={18} /> Save summary
