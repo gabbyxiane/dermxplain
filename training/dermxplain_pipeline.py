@@ -64,6 +64,21 @@ print(tf.__version__, tf.config.list_physical_devices("GPU"))
 def find(root, pattern):
     return sorted(glob.glob(os.path.join(root, "**", pattern), recursive=True))
 
+# On Kaggle, attach every public dataset from code (no "Add Input" clicks needed).
+KAGGLE_DATASETS = dict(
+    isic2019_root="andrewmvd/isic-2019",                     # ISIC 2019 training set (includes HAM10000)
+    ham_root="kmader/skin-cancer-mnist-ham10000",             # HAM10000_metadata.csv for lesion_id
+    ham_masks_root="tschandl/ham10000-lesion-segmentations",  # lesion masks by P. Tschandl, for IoU
+    dermnet_root="shubhamgoel27/dermnet",                     # DermNet, 23 folders
+    fitz_img_root="asosenge/fitzpatrick17k",                  # Fitzpatrick17k images + CSV
+)
+if os.path.exists("/kaggle") and not os.environ.get("DERMX_CFG"):
+    import kagglehub
+    for key, slug in KAGGLE_DATASETS.items():
+        CFG[key] = kagglehub.dataset_download(slug)
+        print(f"{key:16s} {slug:42s} -> {CFG[key]}")
+    CFG["fitz_csv"] = (find(CFG["fitz_img_root"], "fitzpatrick17k*.csv") or [""])[0]
+
 # %% [markdown]
 # ## 0. Fetch the two Mendeley datasets straight into Kaggle (needs Settings > Internet: On)
 # ScabAtlas (CC BY 4.0, doi:10.17632/6scrcbtzbx.1): the whole archive; the loader skips its "Augmented" folders.
@@ -161,11 +176,14 @@ FITZ_RULES = [  # (regex on Fitzpatrick17k `label`, target class)
 def load_fitzpatrick():
     if not os.path.exists(CFG["fitz_csv"]): print("Fitzpatrick17k CSV missing - skipped"); return pd.DataFrame()
     f = pd.read_csv(CFG["fitz_csv"])
-    imgs = {Path(p).stem: p for p in find(CFG["fitz_img_root"], "*.jp*g")}
+    imgs = {}
+    for p in find(CFG["fitz_img_root"], "*.jp*g") + find(CFG["fitz_img_root"], "*.png"):
+        imgs[Path(p).stem] = p; imgs[Path(p).name] = p
     rows = []
     for _, r in f.iterrows():
         lab = next((c for pat, c in FITZ_RULES if re.search(pat, str(r["label"]))), None)
-        p = imgs.get(r["md5hash"])
+        alt = str(r.get("url_alphanum", ""))   # some mirrors name files after the source URL
+        p = imgs.get(r["md5hash"]) or imgs.get(alt) or imgs.get(alt.rsplit(".", 1)[0])
         if lab and p:
             fz = r["fitzpatrick_scale"] if r["fitzpatrick_scale"] in range(1, 7) else np.nan
             rows.append(dict(path=p, label=lab, source="Fitzpatrick17k", modality="clinical",
