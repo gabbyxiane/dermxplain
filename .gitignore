@@ -10,3 +10,6 @@ node_modules/
 .venv/
 .DS_Store
 # exported models for the app are committed on purpose: app/public/model/*.tflite
+
+# Figma Make export kept locally as the design reference (already merged into app/)
+design/
