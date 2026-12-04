@@ -40,8 +40,8 @@ CFG = dict(
     dermnet_root="/kaggle/input/dermnet",
     fitz_csv="/kaggle/input/fitzpatrick17k/fitzpatrick17k.csv",
     fitz_img_root="/kaggle/input/fitzpatrick17k",
-    scabatlas_root="/kaggle/input/scabatlas",
-    skindiseasebd_root="/kaggle/input/skindiseasebd",
+    scabatlas_root="/kaggle/working/ext/scabatlas",          # fetched from Mendeley below
+    skindiseasebd_root="/kaggle/working/ext/skindiseasebd",  # fetched from Mendeley below
     work="/kaggle/working",
     # --- training (proposal Table 8) ---
     batch=32, lr1=1e-4, lr2=1e-5, wd=1e-4,
@@ -63,6 +63,33 @@ print(tf.__version__, tf.config.list_physical_devices("GPU"))
 
 def find(root, pattern):
     return sorted(glob.glob(os.path.join(root, "**", pattern), recursive=True))
+
+# %% [markdown]
+# ## 0. Fetch the two Mendeley datasets straight into Kaggle (needs Settings > Internet: On)
+# ScabAtlas (CC BY 4.0, doi:10.17632/6scrcbtzbx.1): the whole archive; the loader skips its "Augmented" folders.
+# SkinDiseaseBD (CC BY-NC 4.0, doi:10.17632/9ggd3shdr7.3): Raw_Images.zip only. The dataset's other
+# zips are augmented copies of these ~197 photos, which would leak between train and test.
+
+# %%
+import urllib.request, zipfile
+MENDELEY = {
+    "scabatlas": "https://data.mendeley.com/public-files/datasets/6scrcbtzbx/files/c6ceaf0e-88df-4856-96cc-b4b655e3a228/file_downloaded",
+    "skindiseasebd": "https://data.mendeley.com/public-files/datasets/9ggd3shdr7/files/74a5952a-a325-48bc-90e5-b61de0fc6e5e/file_downloaded",
+}
+def fetch_unzip(name, url):
+    dest = Path(CFG["work"]) / "ext" / name
+    if dest.exists() and any(dest.rglob("*.*")): return
+    dest.mkdir(parents=True, exist_ok=True)
+    zpath = dest.with_suffix(".zip")
+    urllib.request.urlretrieve(url, zpath)
+    with zipfile.ZipFile(zpath) as z: z.extractall(dest)
+    for inner in list(dest.rglob("*.zip")):          # archives that contain zips
+        with zipfile.ZipFile(inner) as z: z.extractall(inner.with_suffix(""))
+        inner.unlink()
+    zpath.unlink()
+    print(name, "->", sum(1 for _ in dest.rglob("*.jp*g")) + sum(1 for _ in dest.rglob("*.png")), "images")
+if not os.environ.get("DERMX_CFG"):
+    for k, u in MENDELEY.items(): fetch_unzip(k, u)
 
 # %% [markdown]
 # ## 1. Assemble the corpus
