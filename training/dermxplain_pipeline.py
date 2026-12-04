@@ -491,6 +491,105 @@ plt.xlabel("Predicted"); plt.ylabel("True"); plt.title(f"Confusion matrix (seed 
 plt.tight_layout(); plt.savefig(OUT / "confusion_matrix.png", dpi=200)
 
 # %% [markdown]
+# ## 6b. External skin-tone test: DDI and DDI2 (Stanford AIMI, never used for training)
+# Clinical (non-dermoscopic), biopsy-confirmed photos. They cover two of our classes (nevus, malignant),
+# so the main numbers are: AUC for malignant vs nevus, malignant recall, and the share of malignant
+# cases that triage sends to urgent or emergency referral, per skin-tone group. DDI2 is all Asian
+# patients, 22 of them self-identified Filipino. Private Kaggle datasets: attached by slug below.
+
+# %%
+EXTERNAL = CFG.get("external", dict(ddi="gabxiane/ddi-stanford", ddi2="gabxiane/ddi2-stanford"))
+FST_DDI = {12: "FST I-II", 34: "FST III-IV", 56: "FST V-VI"}
+DDI2_NEVUS = {"Benign nevus", "Benign acral nevus", "Irritated benign nevus", "Inflamed benign nevus"}
+DDI2_MALIGNANT = {"Squamous cell carcinoma", "Basal cell carcinoma", "Melanoma"}
+DDI2_OTHER = {"Psoriasis": "psoriasis", "Atopic dermatitis": "atopic_dermatitis", "Tinea corporis": "tinea"}
+
+def ext_root(slug):
+    if os.path.isdir(slug): return slug      # local folder (testing)
+    try:
+        import kagglehub
+        return kagglehub.dataset_download(slug)
+    except Exception as e:
+        print(f"{slug}: not available ({e})"); return None
+
+def load_ddi(root):
+    meta = pd.read_csv(find(root, "ddi_metadata*.csv")[0])
+    imgs = {Path(p).name: p for p in find(root, "*.png") + find(root, "*.jp*g")}
+    rows = []
+    for _, r in meta.iterrows():
+        d = str(r["disease"])
+        if d == "melanocytic-nevi": lab = "melanocytic_nevus"
+        elif re.match(r"(melanoma|basal-cell-carcinoma|squamous-cell-carcinoma)", d): lab = "suspicious_malignant"
+        else: continue      # DDI's other benign conditions are outside the six classes
+        if r["DDI_file"] in imgs:
+            rows.append(dict(path=imgs[r["DDI_file"]], label=lab, diagnosis=d, source="DDI",
+                             group=FST_DDI.get(int(r["skin_tone"]), "unknown"), filipino=False))
+    return pd.DataFrame(rows)
+
+def load_ddi2(root):
+    meta = pd.read_csv(find(root, "final_ddi2*.csv")[0])
+    imgs = {}
+    for p in find(root, "*.png") + find(root, "*.jp*g"):
+        imgs[Path(p).stem] = p
+    rows = []
+    for _, r in meta.iterrows():
+        g = str(r["diagnosis_general"]).strip()
+        lab = ("melanocytic_nevus" if g in DDI2_NEVUS else "suspicious_malignant" if g in DDI2_MALIGNANT
+               else DDI2_OTHER.get(g))
+        if lab is None: continue
+        pid = str(r["photo_id"]).strip()
+        p = imgs.get(pid) or imgs.get(pid.replace("_cropped", ""))
+        if p:
+            fst = str(r["fitzpatrick_skin_type"])
+            rows.append(dict(path=p, label=lab, diagnosis=g, source="DDI2", group=f"FST {fst}",
+                             filipino="Filipino" in str(r["self_described_ethnic_background"])))
+    out = pd.DataFrame(rows)
+    print(f"DDI2: {len(out)} of the in-scope rows matched an image file")
+    return out
+
+ext_parts = []
+r1, r2 = ext_root(EXTERNAL["ddi"]), ext_root(EXTERNAL["ddi2"])
+if r1: ext_parts.append(load_ddi(r1))
+if r2: ext_parts.append(load_ddi2(r2))
+ext = pd.concat(ext_parts, ignore_index=True) if ext_parts else pd.DataFrame()
+
+if len(ext):
+    ext["modality"] = "clinical"
+    with ThreadPoolExecutor(8) as ex:
+        ext["cached"] = list(ex.map(cache_one, ext["path"], ext["modality"]))
+    ext["y"] = ext["label"].map(CLASSES.index)
+    pe = softmax(predict_logits(best, ext) / T_best, 1)
+    ext["pred"] = [CLASSES[i] for i in pe.argmax(1)]
+    ext["p_malignant"] = pe[:, CLASSES.index("suspicious_malignant")]
+    ext["tier"] = [triage(p) for p in pe]
+    ext.drop(columns=["cached"]).to_csv(OUT / "external_ddi_predictions.csv", index=False)
+
+    def ext_summary(df):
+        two = df[df.label.isin(["melanocytic_nevus", "suspicious_malignant"])]
+        mal = two[two.label == "suspicious_malignant"]
+        out = dict(n=len(df), n_nevus=int((two.label == "melanocytic_nevus").sum()), n_malignant=len(mal),
+                   top1_accuracy=float((df.pred == df.label).mean()))
+        if two.label.nunique() == 2:
+            out["auc_malignant_vs_nevus"] = float(roc_auc_score(two.label == "suspicious_malignant", two.p_malignant))
+        if len(mal):
+            out["malignant_recall"] = float((mal.pred == "suspicious_malignant").mean())
+            out["malignant_referred_urgent_or_emergency"] = float(mal.tier.isin(["urgent_referral", "emergency_referral"]).mean())
+        return out
+
+    rows = []
+    for src, d in ext.groupby("source"):
+        rows.append(dict(source=src, group="all", **ext_summary(d)))
+        for grp, dg in d.groupby("group"):
+            if len(dg) >= 10: rows.append(dict(source=src, group=grp, **ext_summary(dg)))
+        if d.filipino.any():
+            rows.append(dict(source=src, group="self-identified Filipino", **ext_summary(d[d.filipino])))
+    ext_table = pd.DataFrame(rows)
+    ext_table.to_csv(OUT / "external_skin_tone_results.csv", index=False)
+    print(ext_table.round(3).to_string())
+else:
+    print("No external test sets attached; skipping 6b.")
+
+# %% [markdown]
 # ## 7. TFLite export: two outputs (feature map, logits) for on-device Grad-CAM++
 
 # %%
