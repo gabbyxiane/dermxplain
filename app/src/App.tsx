@@ -2392,6 +2392,27 @@ function ProfileModal({ onClose }: { onClose: () => void }) {
   );
 }
 
+/**
+ * The LiteRT runtime picks one of several WASM builds at startup. On the very first visit it loads
+ * before the service worker controls the page, so fetch the files it used again through the
+ * service worker, which stores them (CacheFirst) for offline use.
+ */
+async function cacheRuntimeFiles() {
+  if (!("serviceWorker" in navigator)) return;
+  await navigator.serviceWorker.ready;
+  if (!navigator.serviceWorker.controller) {
+    await new Promise<void>((resolve) => {
+      navigator.serviceWorker.addEventListener("controllerchange", () => resolve(), { once: true });
+      window.setTimeout(resolve, 10000);
+    });
+  }
+  const urls = performance
+    .getEntriesByType("resource")
+    .map((e) => e.name)
+    .filter((u) => u.includes("/litert-wasm/"));
+  await Promise.all([...new Set(urls)].map((u) => fetch(u).catch(() => undefined)));
+}
+
 /** App-wide status: new-version prompt, offline readiness, and unsupported-browser warning. */
 function AppStatus() {
   const {
@@ -2406,7 +2427,12 @@ function AppStatus() {
     // Load the model and WASM runtime soon after launch so they are cached for offline use,
     // even if the first assessment happens later without a signal.
     const id = window.setTimeout(() => {
-      ensureModel().then(() => setModelReady(true)).catch(() => undefined);
+      ensureModel()
+        .then(async () => {
+          await cacheRuntimeFiles();
+          setModelReady(true);
+        })
+        .catch(() => undefined);
     }, 1500);
     return () => window.clearTimeout(id);
   }, [supported]);

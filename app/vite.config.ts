@@ -20,7 +20,9 @@ export default defineConfig({
     VitePWA({
       // "prompt": a new version waits until the user taps Update, so an assessment in progress is never reloaded away
       registerType: "prompt",
-      includeAssets: ["favicon.png", "icons/*.png", "assets/*"],
+      // public files are already matched by globPatterns below; listing them here too duplicated
+      // assets/demo-lesion.png in the precache list, which made Workbox abort precaching silently
+      includeAssets: [],
       manifest: {
         name: "DermXplain Clinical Decision Support",
         short_name: "DermXplain Clinical Decision Support",
@@ -40,6 +42,7 @@ export default defineConfig({
         globPatterns: ["**/*.{js,css,html,png,jpg,svg,woff2,json,tflite}"],
         globIgnores: ["litert-wasm/**"],
         maximumFileSizeToCacheInBytes: 30 * 1024 * 1024,
+        clientsClaim: true, // control the page on first install, so the WASM fetch below is cached
         // LiteRT.js ships 4 WASM builds (~11 MB each); the browser picks one at startup.
         // Cache only that one, the first time it loads (the app preloads it on launch).
         runtimeCaching: [
