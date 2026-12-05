@@ -96,7 +96,7 @@ GRID = [None] + [round(x, 3) for x in np.arange(0.01, 0.301, 0.005)]
 summary = []
 for seed in [0, 1, 2]:
     model = keras.saving.load_model(find(f"model_seed{seed}.keras"), compile=False)
-    T = json.load(open(find(f"metrics_seed{seed}.json")))["temperature"]
+    T = json.load(open(find(f"metrics_seed{seed}.json")))["summary"]["temperature"]
     for split in ["val", "test"]:
         part = df[df.split == split]
         P = softmax(logits_for(model, part.cached.tolist()) / T)
