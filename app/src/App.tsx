@@ -355,7 +355,7 @@ function caseView(c: CaseRecord) {
 function Brand() {
   return (
     <div className="brand">
-      <img className="brand-logo" src={logoUrl} alt="DermXplain" width={2184} height={575} />
+      <img className="brand-logo" src={logoUrl} alt="DermXplain" width={2091} height={449} />
     </div>
   );
 }
