@@ -129,7 +129,9 @@ def load_scin():
 scin = pd.DataFrame()
 if CFG["scin"]:
     try: scin = load_scin()
-    except Exception as e: print("WARNING: SCIN not loaded, v2 continues without it:", e)
+    except Exception as e:   # stop early rather than spend hours training a v2 without its main new data
+        raise SystemExit(f"SCIN could not be loaded ({e}). Check that Internet is ON in the notebook settings, "
+                         'or set DERMX_CFG=\'{"scin": false}\' to train without it.')
 
 def dhash(path, size=8):
     im = cv2.imread(path, cv2.IMREAD_GRAYSCALE)
