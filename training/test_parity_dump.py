@@ -14,7 +14,9 @@ def triage(p):
     o=np.argsort(p)[::-1]; c1,p1,p2=CL[o[0]],p[o[0]],p[o[1]]
     if p1<0.5 or p1-p2<0.10: return "urgent_referral"
     if c1=="suspicious_malignant": return "emergency_referral" if p1>=0.7 else "urgent_referral"
-    if c1=="melanocytic_nevus": return "self_manageable" if p1>=0.7 else "prompt_rhu"
+    if c1=="melanocytic_nevus":
+        if p[CL.index("suspicious_malignant")]>=0.165: return "prompt_rhu"
+        return "self_manageable" if p1>=0.7 else "prompt_rhu"
     return "prompt_rhu"
 rng=np.random.default_rng(0); cases=[]
 for _ in range(2000):

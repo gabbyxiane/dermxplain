@@ -411,13 +411,17 @@ def ece(probs, y, bins=15):
     return float(e)
 
 INFLAMMATORY = {"scabies", "tinea", "atopic_dermatitis", "psoriasis"}
+NEVUS_MALIGNANT_REFER = 0.165   # set on validation by training/triage_tuning.py (Dec 5 run, seed 0)
+
 def triage(probs):
     """Proposal Table 10. Gaps the table leaves open are filled toward over-referral (marked *)."""
     order = np.argsort(probs)[::-1]
     c1, p1, p2 = CLASSES[order[0]], probs[order[0]], probs[order[1]]
     if p1 < 0.5 or (p1 - p2) < 0.10: return "urgent_referral"            # uncertain case
     if c1 == "suspicious_malignant": return "emergency_referral" if p1 >= 0.7 else "urgent_referral"
-    if c1 == "melanocytic_nevus": return "self_manageable" if p1 >= 0.7 else "prompt_rhu"   # * 50-70%
+    if c1 == "melanocytic_nevus":
+        if probs[CLASSES.index("suspicious_malignant")] >= NEVUS_MALIGNANT_REFER: return "prompt_rhu"   # safety rule
+        return "self_manageable" if p1 >= 0.7 else "prompt_rhu"   # * 50-70%
     return "prompt_rhu"                                                   # * inflammatory 50-70% included
 
 def metrics(probs, y):
