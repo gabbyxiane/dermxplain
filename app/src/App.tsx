@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { analyze, checkQuality, ensureModel, type Analysis, type QualityReport } from "./ml/model";
 import { useRegisterSW } from "virtual:pwa-register/react";
+import logoUrl from "./assets/dermxplain-logo.svg";
 import { CLASS_INFO, TIER_INFO, className } from "./ml/content";
 import { CASE_LIMIT, clearCases, deleteCase, loadCases, nextCaseId, saveCase, type CaseRecord } from "./ml/history";
 import { drawOverlay } from "./ml/gradcampp.js";
@@ -350,40 +351,11 @@ function caseView(c: CaseRecord) {
   };
 }
 
-/** DermXplain mark: a shield (trust) holding a skin lesion under a warm heat ring (explainability),
- *  framed by scan brackets (classification). Drawn at 24 px units so it stays sharp at any size. */
-function BrandMark({ size = 40 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true" className="brand-mark-svg">
-      <defs>
-        <linearGradient id="dx-shield" x1="8" y1="4" x2="40" y2="44" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#0d3b66" />
-          <stop offset="1" stopColor="#1f7a70" />
-        </linearGradient>
-        <radialGradient id="dx-heat" cx="24" cy="23" r="10" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#ffd25a" />
-          <stop offset="0.55" stopColor="#f07a3a" stopOpacity="0.9" />
-          <stop offset="1" stopColor="#f07a3a" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <path d="M24 3 41 9v12.5C41 32.7 33.9 41.3 24 45 14.1 41.3 7 32.7 7 21.5V9z" fill="url(#dx-shield)" />
-      <path d="M12 33c4-2.6 8-2.6 12 0s8 2.6 12 0" fill="none" stroke="#9fe3d6" strokeWidth="1.8" strokeLinecap="round" opacity="0.9" />
-      <circle cx="24" cy="22" r="10" fill="url(#dx-heat)" />
-      <circle cx="24" cy="22" r="4.2" fill="#fff" />
-      <circle cx="24" cy="22" r="2.1" fill="#0d3b66" />
-      <path d="M15 15v-3h3M30 12h3v3M33 29v3h-3M18 32h-3v-3" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
+/** DermXplain logo (shield + wordmark + "from derm to defined"), designed by Gabrielle. */
 function Brand() {
   return (
     <div className="brand">
-      <BrandMark />
-      <span className="brand-text">
-        <strong>{t("DermXplain")}</strong>
-        <small>{t("Explainable clinical support")}</small>
-      </span>
+      <img className="brand-logo" src={logoUrl} alt="DermXplain" width={2184} height={575} />
     </div>
   );
 }
