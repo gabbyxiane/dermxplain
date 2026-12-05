@@ -503,8 +503,8 @@ function Header({
             <Icon name="help" />
           </button>
           <button className="profile-button" aria-label={t("Open profile")} onClick={onProfile}>
-            <span>{t("AM")}</span>
-            <b>{t("Alex")}</b>
+            <span>GB</span>
+            <b>Gabrielle</b>
             <Icon name="chevron" size={15} />
           </button>
         </div>
@@ -2335,13 +2335,13 @@ function ProfileModal({ onClose }: { onClose: () => void }) {
         <button className="modal-close" onClick={onClose} aria-label={t("Close profile")}>
           <Icon name="close" />
         </button>
-        <span className="profile-avatar-large">{t("AM")}</span>
-        <h2 id="profile-title">{t("Alex Mendoza")}</h2>
+        <span className="profile-avatar-large">GB</span>
+        <h2 id="profile-title">Gabrielle Bautista</h2>
         <p>{t("RHU Health Worker · Davao Region")}</p>
         <div className="profile-details">
           <div>
             <small>{t("Preferred language")}</small>
-            <strong>{t("English")}</strong>
+            <strong>{{ en: "English", ceb: "Cebuano", fil: "Filipino" }[getLang()]}</strong>
           </div>
           <div>
             <small>{t("Local case storage")}</small>
