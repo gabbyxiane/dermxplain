@@ -5,12 +5,20 @@
 // RHU-doctor consultation cycle:
 //   (a) melanocytic nevus at 50-70% confidence  -> Prompt RHU Consultation
 //   (b) infectious/inflammatory class at 50-70%  -> Prompt RHU Consultation
+//
+// Safety rule added Dec 5, 2026 (training/triage_tuning.py): a confident nevus prediction is NOT
+// self-manageable when P(suspicious_malignant) >= NEVUS_MALIGNANT_REFER; it goes to Prompt RHU
+// Consultation instead. The threshold is the largest value that left at most 2% of malignant
+// VALIDATION cases self-manageable for the shipped model (seed 0): 0.165. On the test set it cut
+// malignant cases triaged self-manageable from 67/805 (8.3%) to 21/805 (2.6%).
 
 export const CLASSES = ["scabies", "tinea", "atopic_dermatitis", "psoriasis",
                         "melanocytic_nevus", "suspicious_malignant"];
 export const TIERS = ["self_manageable", "prompt_rhu", "urgent_referral", "emergency_referral"];
 
 export const THRESHOLDS = { confident: 0.70, minimum: 0.50, margin: 0.10 };
+export const NEVUS_MALIGNANT_REFER = 0.165;
+const MALIGNANT = CLASSES.indexOf("suspicious_malignant");
 
 /** Softmax with temperature scaling (Guo et al., 2017). */
 export function calibratedProbs(logits, T) {
@@ -43,6 +51,9 @@ export function triage(probs) {
       : { tier: "urgent_referral", reason: "malignant_moderate", uncertain: false };
   }
   if (first.cls === "melanocytic_nevus") {
+    if (probs[MALIGNANT] >= NEVUS_MALIGNANT_REFER) {
+      return { tier: "prompt_rhu", reason: "nevus_malignant_signal", uncertain: false };   // safety rule
+    }
     return first.p >= t.confident
       ? { tier: "self_manageable", reason: "nevus_high", uncertain: false }
       : { tier: "prompt_rhu", reason: "nevus_moderate", uncertain: false };   // gap (a)
