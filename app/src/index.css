@@ -3792,3 +3792,14 @@ h3 {
   max-height: 360px;
   overflow: auto;
 }
+.triage-reason {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  background: #fbefe0;
+  color: #5a3a0c;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 14px;
+  line-height: 1.45;
+}

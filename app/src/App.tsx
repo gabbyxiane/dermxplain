@@ -1504,6 +1504,12 @@ function ResultView({
             ? tr(tier.summary)
             : t("The patient should be assessed at the Rural Health Unit for confirmation and appropriate first-line management.")}
         </p>
+        {analysis?.reason === "nevus_malignant_signal" && (
+          <p className="triage-reason">
+            <Icon name="alert" size={16} />{" "}
+            {t("Referred for safety: the lesion looks most like a mole, but the model also found features of a suspicious lesion.")}
+          </p>
+        )}
         <div className="time-box">
           <small>{t("Suggested timeframe")}</small>
           <strong>{tier ? tr(tier.timeframe) : t("Within the next 2–3 days")}</strong>
