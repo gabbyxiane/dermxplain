@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { analyze, checkQuality, ensureModel, type Analysis, type QualityReport } from "./ml/model";
 import { CLASS_INFO, TIER_INFO, className } from "./ml/content";
-import { nextCaseId, saveCase } from "./ml/history";
+import { CASE_LIMIT, clearCases, deleteCase, loadCases, nextCaseId, saveCase, type CaseRecord } from "./ml/history";
 import { drawOverlay } from "./ml/gradcampp.js";
 
 // Resolved against Vite's base path so the app works at / (dev) and /dermxplain/ (GitHub Pages)
@@ -323,44 +323,30 @@ const conditions = [
   },
 ];
 
-const cases = [
-  {
-    id: "DX–0249",
-    condition: "Tinea (dermatophytosis)",
-    date: "Today, 9:41 AM",
-    confidence: 82,
-    tier: "Prompt RHU consultation",
-    tone: "consult",
-    location: "Arm",
-  },
-  {
-    id: "DX–0248",
-    condition: "Atopic dermatitis",
-    date: "Yesterday, 3:42 PM",
-    confidence: 76,
-    tier: "Prompt RHU consultation",
-    tone: "consult",
-    location: "Leg",
-  },
-  {
-    id: "DX–0247",
-    condition: "Melanocytic nevus",
-    date: "14 Feb, 11:20 AM",
-    confidence: 88,
-    tier: "Self-manageable",
-    tone: "self",
-    location: "Torso",
-  },
-  {
-    id: "DX–0246",
-    condition: "Uncertain classification",
-    date: "12 Feb, 2:15 PM",
-    confidence: 46,
-    tier: "Urgent referral",
-    tone: "urgent",
-    location: "Head or neck",
-  },
-];
+// Case history comes from this device only (results, never photos).
+function caseDate(iso: string) {
+  const d = new Date(iso);
+  const now = new Date();
+  const time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const days = Math.floor((new Date(now.toDateString()).getTime() - new Date(d.toDateString()).getTime()) / 864e5);
+  if (days === 0) return `Today, ${time}`;
+  if (days === 1) return `Yesterday, ${time}`;
+  return `${d.toLocaleDateString([], { day: "numeric", month: "short", year: d.getFullYear() === now.getFullYear() ? undefined : "numeric" })}, ${time}`;
+}
+
+function caseView(c: CaseRecord) {
+  const info = TIER_INFO[c.tier];
+  return {
+    id: c.id,
+    condition: className(c.top1),
+    date: caseDate(c.createdAt),
+    confidence: Math.round(c.confidence * 100),
+    tier: info.title,
+    tone: info.tone,
+    location: c.location || "Site not recorded",
+    record: c,
+  };
+}
 
 /** DermXplain mark: a shield (trust) holding a skin lesion under a warm heat ring (explainability),
  *  framed by scan brackets (classification). Drawn at 24 px units so it stays sharp at any size. */
@@ -579,13 +565,12 @@ function PageIntro({
 function HomePage({
   language,
   onPage,
-  onResult,
 }: {
   language: Language;
   onPage: (page: Page) => void;
-  onResult: () => void;
 }) {
   const copy = localized[language];
+  const recent = loadCases().slice(0, 3).map(caseView);
   return (
     <main id="main-content" className="page">
       <section className="hero">
@@ -696,10 +681,17 @@ function HomePage({
             </button>
           </div>
           <div className="recent-list">
-            {cases.slice(0, 3).map((item, index) => (
-              <button className="recent-case" key={item.id} onClick={() => onResult()}>
-                <span className={"case-art art-" + index}>
-                  <Icon name={index === 2 ? "eye" : "scan"} />
+            {recent.length === 0 && (
+              <div className="empty-state compact">
+                <Icon name="scan" size={26} />
+                <h3>No saved assessments yet</h3>
+                <p>Results you save appear here. Photos are never stored.</p>
+              </div>
+            )}
+            {recent.map((item, index) => (
+              <button className="recent-case" key={item.id} onClick={() => onPage("history")}>
+                <span className={"case-art art-" + (index % 3)}>
+                  <Icon name="scan" />
                 </span>
                 <span className="recent-info">
                   <small>
@@ -1612,7 +1604,7 @@ function ModelInfoModal({ onClose }: { onClose: () => void }) {
         <div className="model-facts">
           <div>
             <small>Classification model</small>
-            <strong>MobileNetV3-Large · Prototype v0.1</strong>
+            <strong>MobileNetV3-Large · v1.0 (fp16)</strong>
           </div>
           <div>
             <small>Visual explanation</small>
@@ -1660,40 +1652,56 @@ function ModelInfoModal({ onClose }: { onClose: () => void }) {
   );
 }
 
-function HistoryPage({ onResult }: { onResult: (uncertain?: boolean) => void }) {
+function HistoryPage({ onStart }: { onStart: () => void }) {
+  const [records, setRecords] = useState<CaseRecord[]>(() => loadCases());
   const [query, setQuery] = useState("");
   const [tierFilter, setTierFilter] = useState("all");
   const [dateFilter, setDateFilter] = useState("all");
-  const filtered = cases.filter(
-    (item, index) =>
-      (item.id + " " + item.condition + " " + item.tier)
+  const [selected, setSelected] = useState<CaseRecord | null>(null);
+  const items = records.map(caseView);
+  const now = Date.now();
+  const filtered = items.filter(
+    (item) =>
+      (item.id + " " + item.condition + " " + item.tier + " " + item.location)
         .toLowerCase()
         .includes(query.toLowerCase()) &&
       (tierFilter === "all" || item.tone === tierFilter) &&
-      (dateFilter === "all" || (dateFilter === "7" ? index < 3 : true)),
+      (dateFilter === "all" ||
+        now - new Date(item.record.createdAt).getTime() <= Number(dateFilter) * 864e5),
   );
+  const thisMonth = records.filter((c) => {
+    const d = new Date(c.createdAt);
+    const n = new Date();
+    return d.getMonth() === n.getMonth() && d.getFullYear() === n.getFullYear();
+  }).length;
+  const followUp = records.filter((c) => c.tier === "urgent_referral" || c.tier === "emergency_referral").length;
   const exportCases = () =>
     downloadText(
       "DermXplain-case-history.txt",
       [
         "DermXplain local case history",
         "",
-        ...cases.map(
+        ...items.map(
           (item) =>
-            `${item.id} | ${item.date} | ${item.condition} | ${item.confidence}% | ${item.tier}`,
+            `${item.id} | ${item.date} | ${item.location} | ${item.condition} | ${item.confidence}% | ${item.tier}`,
         ),
         "",
         "Decision support records—not confirmed diagnoses.",
       ].join("\n"),
     );
+  const removeAll = () => {
+    if (window.confirm("Delete all saved results on this device? This cannot be undone.")) {
+      setRecords(clearCases());
+    }
+  };
   return (
     <main id="main-content" className="page">
       <PageIntro
         eyebrow="Saved locally"
         title="Case history"
-        description="Review assessments stored privately on this device. No patient images or case details are uploaded."
+        description="Results saved privately on this device. Photos are never stored, and nothing is uploaded."
         action={
-          <button className="button primary" onClick={exportCases}>
+          <button className="button primary" onClick={exportCases} disabled={records.length === 0}>
             <Icon name="download" /> Export summary
           </button>
         }
@@ -1704,7 +1712,7 @@ function HistoryPage({ onResult }: { onResult: (uncertain?: boolean) => void }) 
             <Icon name="history" />
           </span>
           <p>
-            <strong>4</strong>
+            <strong>{records.length}</strong>
             <small>Total assessments</small>
           </p>
         </div>
@@ -1713,8 +1721,8 @@ function HistoryPage({ onResult }: { onResult: (uncertain?: boolean) => void }) 
             <Icon name="check" />
           </span>
           <p>
-            <strong>3</strong>
-            <small>Completed this month</small>
+            <strong>{thisMonth}</strong>
+            <small>This month</small>
           </p>
         </div>
         <div>
@@ -1722,17 +1730,19 @@ function HistoryPage({ onResult }: { onResult: (uncertain?: boolean) => void }) 
             <Icon name="alert" />
           </span>
           <p>
-            <strong>1</strong>
-            <small>Needs follow-up</small>
+            <strong>{followUp}</strong>
+            <small>Urgent or emergency referral</small>
           </p>
         </div>
         <div className="storage-summary">
           <p>
             <strong>Private device storage</strong>
-            <small>4 of 20 case slots used</small>
+            <small>
+              {records.length} of {CASE_LIMIT} case slots used
+            </small>
           </p>
           <span>
-            <i style={{ width: "20%" }}></i>
+            <i style={{ width: `${(records.length / CASE_LIMIT) * 100}%` }}></i>
           </span>
         </div>
       </section>
@@ -1743,7 +1753,7 @@ function HistoryPage({ onResult }: { onResult: (uncertain?: boolean) => void }) 
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search by case ID, result, or triage…"
+              placeholder="Search by case ID, result, site, or triage…"
             />
             <span className="sr-only">Search case history</span>
           </label>
@@ -1755,9 +1765,10 @@ function HistoryPage({ onResult }: { onResult: (uncertain?: boolean) => void }) 
               onChange={(event) => setTierFilter(event.target.value)}
             >
               <option value="all">All actions</option>
-              <option value="consult">RHU consultation</option>
               <option value="self">Self-manageable</option>
+              <option value="consult">RHU consultation</option>
               <option value="urgent">Urgent referral</option>
+              <option value="emergency">Emergency referral</option>
             </select>
             <Icon name="chevron" size={15} />
           </label>
@@ -1786,7 +1797,7 @@ function HistoryPage({ onResult }: { onResult: (uncertain?: boolean) => void }) 
           {filtered.map((item, index) => (
             <article className="history-row" key={item.id}>
               <div className="history-case">
-                <span className={"case-art art-" + index}>
+                <span className={"case-art art-" + (index % 3)}>
                   <Icon name="scan" />
                 </span>
                 <p>
@@ -1798,7 +1809,7 @@ function HistoryPage({ onResult }: { onResult: (uncertain?: boolean) => void }) 
               </div>
               <div className="history-condition">
                 <strong>{item.condition}</strong>
-                <small>Image assessment completed</small>
+                <small>{item.record.uncertain ? "Uncertain result" : "Image assessment completed"}</small>
               </div>
               <div className="confidence-cell">
                 <strong>{item.confidence}%</strong>
@@ -1810,23 +1821,126 @@ function HistoryPage({ onResult }: { onResult: (uncertain?: boolean) => void }) 
               <button
                 className="row-action"
                 aria-label={"View " + item.id}
-                onClick={() => onResult(item.confidence < 50)}
+                onClick={() => setSelected(item.record)}
               >
                 <Icon name="arrow" />
               </button>
             </article>
           ))}
         </div>
-        {filtered.length === 0 && (
+        {records.length === 0 ? (
           <div className="empty-state">
-            <Icon name="search" size={30} />
-            <h3>No matching cases</h3>
-            <p>Try a different case ID, condition, or triage term.</p>
+            <Icon name="history" size={30} />
+            <h3>No saved assessments yet</h3>
+            <p>Finish an assessment with “Save and finish”. Only the result is kept, never the photo.</p>
+            <button className="button primary" onClick={onStart}>
+              <Icon name="scan" /> Start an assessment
+            </button>
+          </div>
+        ) : (
+          filtered.length === 0 && (
+            <div className="empty-state">
+              <Icon name="search" size={30} />
+              <h3>No matching cases</h3>
+              <p>Try a different case ID, condition, or triage term.</p>
+            </div>
+          )
+        )}
+        {records.length > 0 && (
+          <div className="history-footer">
+            <button className="text-link danger" onClick={removeAll}>
+              Delete all saved results
+            </button>
           </div>
         )}
       </section>
       <SafetyNote compact />
+      {selected && (
+        <CaseModal
+          record={selected}
+          onClose={() => setSelected(null)}
+          onDelete={() => {
+            setRecords(deleteCase(selected.id));
+            setSelected(null);
+          }}
+        />
+      )}
     </main>
+  );
+}
+
+function CaseModal({
+  record,
+  onClose,
+  onDelete,
+}: {
+  record: CaseRecord;
+  onClose: () => void;
+  onDelete: () => void;
+}) {
+  const view = caseView(record);
+  const tier = TIER_INFO[record.tier];
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <article
+        className="condition-modal case-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="case-title"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <button className="modal-close" aria-label="Close" onClick={onClose}>
+          <Icon name="close" />
+        </button>
+        <span className="condition-type">
+          {view.id} · {view.date}
+        </span>
+        <h2 id="case-title">{view.condition}</h2>
+        <h3>
+          {view.confidence}% confidence{record.uncertain ? " · uncertain" : ""}
+        </h3>
+        <span className={"tier " + view.tone}>{view.tier}</span>
+        <h4>Top 3 results</h4>
+        <ul className="case-top3">
+          {record.top3.map((t) => (
+            <li key={t.cls}>
+              <span>{className(t.cls)}</span>
+              <strong>{Math.round(t.p * 100)}%</strong>
+            </li>
+          ))}
+        </ul>
+        <h4>Recommended next steps</h4>
+        <ul>
+          {tier.steps.map((step) => (
+            <li key={step}>
+              <Icon name="check" size={17} />
+              {step}
+            </li>
+          ))}
+        </ul>
+        <div className="profile-details">
+          <div>
+            <small>Body site</small>
+            <strong>{record.location || "Not recorded"}</strong>
+          </div>
+          <div>
+            <small>Duration</small>
+            <strong>{record.duration || "Not recorded"}</strong>
+          </div>
+          <div>
+            <small>Model</small>
+            <strong>{record.modelVersion}</strong>
+          </div>
+        </div>
+        <div className="modal-caution">
+          <Icon name="info" />
+          <p>The photo was not saved. This record is decision support, not a confirmed diagnosis.</p>
+        </div>
+        <button className="button outline full" onClick={onDelete}>
+          Delete this record
+        </button>
+      </article>
+    </div>
   );
 }
 
@@ -2266,7 +2380,7 @@ function ProfileModal({ onClose }: { onClose: () => void }) {
           </div>
           <div>
             <small>Local case storage</small>
-            <strong>4 of 20 cases</strong>
+            <strong>{loadCases().length} of {CASE_LIMIT} cases</strong>
           </div>
           <div>
             <small>Offline model</small>
@@ -2304,12 +2418,6 @@ export default function App() {
     setPage(next);
     window.scrollTo({ top: 0, behavior: prefs.reduceMotion ? "auto" : "smooth" });
   };
-  const showResult = (uncertain = false) => {
-    setResultMode(true);
-    setUncertainMode(uncertain);
-    setPage("assessment");
-    window.scrollTo({ top: 0, behavior: "auto" });
-  };
   useEffect(() => {
     document.documentElement.lang = language;
     localStorage.setItem("dermxplain-language", language);
@@ -2333,7 +2441,7 @@ export default function App() {
         onHelp={() => setHelpOpen(true)}
         onProfile={() => setProfileOpen(true)}
       />
-      {page === "home" && <HomePage language={language} onPage={go} onResult={showResult} />}
+      {page === "home" && <HomePage language={language} onPage={go} />}
       {page === "assessment" && (
         <AssessmentPage
           key={resultMode ? (uncertainMode ? "uncertain" : "result") : "new"}
@@ -2342,7 +2450,7 @@ export default function App() {
           onDone={() => go("home")}
         />
       )}
-      {page === "history" && <HistoryPage onResult={showResult} />}
+      {page === "history" && <HistoryPage onStart={() => go("assessment")} />}
       {page === "guide" && <GuidePage onStart={() => go("assessment")} />}
       <nav className="mobile-nav" aria-label="Mobile navigation">
         {nav.map((item, index) => (

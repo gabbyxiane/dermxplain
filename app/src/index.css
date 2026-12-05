@@ -3711,3 +3711,54 @@ h3 {
     display: none;
   }
 }
+
+/* ---- case history (real records) ---- */
+.tier.emergency {
+  background: #8a2f22;
+  color: #fff;
+}
+.history-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 14px 4px 2px;
+}
+.text-link.danger {
+  color: #8a2f22;
+}
+.empty-state .button {
+  margin-top: 14px;
+}
+.empty-state.compact {
+  padding: 22px 12px;
+}
+.case-modal > .tier {
+  display: inline-block;
+  margin: 4px 0 6px;
+}
+.case-top3 li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.case-modal .profile-details {
+  margin: 16px 0;
+}
+.button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.case-modal h4 {
+  margin: 18px 0 6px;
+  font-weight: 800;
+}
+.empty-state > svg {
+  display: block;
+  margin: 0 auto;
+}
+@media (max-width: 760px) {
+  .history-row > .tier {
+    white-space: normal;
+    max-width: 140px;
+    line-height: 1.25;
+  }
+}

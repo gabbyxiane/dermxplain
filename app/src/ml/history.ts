@@ -52,3 +52,24 @@ export function saveCase(id: string, a: Analysis, location: string, duration: st
   }
   return record;
 }
+
+export function deleteCase(id: string): CaseRecord[] {
+  const cases = loadCases().filter((c) => c.id !== id);
+  try {
+    localStorage.setItem(KEY, JSON.stringify(cases));
+  } catch {
+    /* ignore */
+  }
+  return cases;
+}
+
+export function clearCases(): CaseRecord[] {
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    /* ignore */
+  }
+  return [];
+}
+
+export const CASE_LIMIT = MAX_CASES;
