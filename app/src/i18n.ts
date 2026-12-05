@@ -568,6 +568,10 @@ const D: Record<string, Entry> = {
   "Arrange expedited specialist referral": { ceb: "Ihikay ang dinaliang referral sa espesyalista", fil: "Isaayos ang agarang referral sa espesyalista" },
   "Flag for biopsy consideration": { ceb: "Markahi para sa pagkonsiderar sa biopsy", fil: "Markahan para sa pagsasaalang-alang ng biopsy" },
   "Ensure the patient understands the urgency": { ceb: "Siguroha nga nakasabot ang pasyente sa kadinalian", fil: "Tiyaking nauunawaan ng pasyente ang pagkaapurahan" },
+  "Referred for safety: the lesion looks most like a mole, but the model also found features of a suspicious lesion.": {
+    ceb: "Gi-refer para sa kaluwasan: ang lesion morag lunang, apan nakakita usab ang model og mga timailhan sa kadudahang lesion.",
+    fil: "Ini-refer para sa kaligtasan: mukhang nunal ang lesion, pero may nakita rin ang model na mga katangian ng kahina-hinalang lesion.",
+  },
   "Routine monitoring": { ceb: "Regular nga pagbantay", fil: "Regular na pagbabantay" },
 
   // ---- safety note, accessibility, help, profile ----
