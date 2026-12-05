@@ -119,9 +119,16 @@ def load_scin():
     out = pd.DataFrame(rows)
     def dl(p):
         dst = SCIN_DIR / Path(p).name
-        if not dst.exists(): dst.write_bytes(get(p))
+        if not dst.exists():
+            try: dst.write_bytes(get(p))
+            except RuntimeError as e:   # SCIN's README notes a few listed image files are missing
+                print("skipped:", e); return None
         return str(dst)
     with ThreadPoolExecutor(16) as ex: out["path"] = list(ex.map(dl, out["gcs"]))
+    missing = out["path"].isna().mean()
+    print(f"SCIN images missing from the bucket: {out['path'].isna().sum()} of {len(out)}")
+    if missing > 0.2: raise RuntimeError(f"{missing:.0%} of SCIN images could not be downloaded")
+    out = out[out["path"].notna()].reset_index(drop=True)
     print("SCIN in-scope cases/images:\n", out.groupby("label").agg(cases=("group", "nunique"), images=("path", "size")))
     print(out.scin_label.value_counts().head(20))
     return out.drop(columns="gcs")
