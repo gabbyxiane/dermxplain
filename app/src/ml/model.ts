@@ -5,7 +5,8 @@ import { gradCamPlusPlus } from "./gradcampp.js";
 import { calibratedProbs, topK, triage, CLASSES } from "./triage.js";
 
 const BASE = import.meta.env.BASE_URL;
-const MODEL_URL = `${BASE}model/dermxplain_int8.tflite`;
+// fp16 is the shipped model: full-INT8 lost most of its accuracy in the Dec 5 run (see log).
+const MODEL_URL = `${BASE}model/dermxplain_fp16.tflite`;
 const META_URL = `${BASE}model/model_meta.json`;
 const WASM_DIR = `${BASE}litert-wasm/`;
 
@@ -50,7 +51,7 @@ export function ensureModel() {
         }),
         loadLiteRt(WASM_DIR),
       ]);
-      // INT8 kernels run on XNNPACK (WASM CPU); this is the path the latency benchmark measures.
+      // Runs on XNNPACK (WASM CPU); this is the path the latency benchmark measures.
       const model = await loadAndCompile(MODEL_URL, { accelerator: "wasm" });
       return { model, meta };
     })();
