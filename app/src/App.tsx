@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { analyze, checkQuality, ensureModel, type Analysis, type QualityReport } from "./ml/model";
+import { useRegisterSW } from "virtual:pwa-register/react";
 import { CLASS_INFO, TIER_INFO, className } from "./ml/content";
 import { CASE_LIMIT, clearCases, deleteCase, loadCases, nextCaseId, saveCase, type CaseRecord } from "./ml/history";
 import { drawOverlay } from "./ml/gradcampp.js";
@@ -1043,14 +1044,16 @@ function AssessmentPage({
                     <small>
                       {qualityReport
                         ? qualityReport.problems
-                            .map(
-                              (p) =>
-                                ({
+                            .map((p) =>
+                              t(
+                                {
                                   too_dark: "The image is too dark.",
                                   too_bright: "The image is overexposed.",
                                   blurry: "The image looks blurry.",
                                   too_small: "The image resolution is too low.",
-                                })[p],
+                                  not_skin: "The photo may not show skin. Centre the affected skin and fill the frame.",
+                                }[p],
+                              ),
                             )
                             .join(" ")
                         : t("The image could not be checked.")}{" "}
@@ -2389,6 +2392,57 @@ function ProfileModal({ onClose }: { onClose: () => void }) {
   );
 }
 
+/** App-wide status: new-version prompt, offline readiness, and unsupported-browser warning. */
+function AppStatus() {
+  const {
+    needRefresh: [needRefresh, setNeedRefresh],
+    offlineReady: [offlineReady, setOfflineReady],
+    updateServiceWorker,
+  } = useRegisterSW();
+  const [modelReady, setModelReady] = useState(false);
+  const supported = typeof WebAssembly === "object";
+  useEffect(() => {
+    if (!supported) return;
+    // Load the model and WASM runtime soon after launch so they are cached for offline use,
+    // even if the first assessment happens later without a signal.
+    const id = window.setTimeout(() => {
+      ensureModel().then(() => setModelReady(true)).catch(() => undefined);
+    }, 1500);
+    return () => window.clearTimeout(id);
+  }, [supported]);
+  useEffect(() => {
+    if (!offlineReady || !modelReady) return;
+    const id = window.setTimeout(() => setOfflineReady(false), 5000);
+    return () => window.clearTimeout(id);
+  }, [offlineReady, modelReady, setOfflineReady]);
+  if (!supported) {
+    return (
+      <div className="app-status warning" role="alert">
+        <Icon name="alert" size={18} />
+        <span>{t("This browser cannot run the on-device model. Please open DermXplain in an up-to-date Chrome browser.")}</span>
+      </div>
+    );
+  }
+  if (needRefresh) {
+    return (
+      <div className="app-status" role="status">
+        <span>{t("A new version of DermXplain is available.")}</span>
+        <button className="button primary small" onClick={() => updateServiceWorker(true)}>{t("Update")}</button>
+        <button className="button ghost small" onClick={() => setNeedRefresh(false)}>{t("Later")}</button>
+      </div>
+    );
+  }
+  if (offlineReady && modelReady) {
+    return (
+      <div className="app-status ok" role="status">
+        <Icon name="check" size={18} />
+        <span>{t("Ready to work offline.")}</span>
+      </div>
+    );
+  }
+  return null;
+}
+
 export default function App() {
   const [page, setPage] = useState<Page>("home");
   const [resultMode, setResultMode] = useState(false);
@@ -2468,6 +2522,7 @@ export default function App() {
       )}
       {helpOpen && <HelpModal onClose={() => setHelpOpen(false)} />}
       {profileOpen && <ProfileModal onClose={() => setProfileOpen(false)} />}
+      <AppStatus />
     </div>
   );
 }

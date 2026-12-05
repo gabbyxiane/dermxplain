@@ -3803,3 +3803,16 @@ h3 {
   font-size: 14px;
   line-height: 1.45;
 }
+
+/* app-wide status toast: update prompt, offline ready, unsupported browser */
+.app-status {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: 24px; z-index: 60;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;
+  max-width: min(560px, calc(100vw - 24px)); padding: 10px 14px; border-radius: 14px;
+  background: #102f43; color: #fff; box-shadow: 0 10px 30px rgba(16, 47, 67, 0.25); font-size: 14px;
+}
+.app-status.ok { background: #145c3a; }
+.app-status.warning { background: #8a2a12; }
+.app-status .button.small { padding: 6px 12px; min-height: 0; font-size: 13px; }
+.app-status .button.ghost.small { color: #fff; border-color: rgba(255, 255, 255, 0.5); background: transparent; }
+@media (max-width: 760px) { .app-status { bottom: 84px; } }

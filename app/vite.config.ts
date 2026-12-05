@@ -18,7 +18,8 @@ export default defineConfig({
       targets: [{ src: "node_modules/@litertjs/core/wasm/*", dest: "litert-wasm" }],
     }),
     VitePWA({
-      registerType: "autoUpdate",
+      // "prompt": a new version waits until the user taps Update, so an assessment in progress is never reloaded away
+      registerType: "prompt",
       includeAssets: ["favicon.png", "icons/*.png", "assets/*"],
       manifest: {
         name: "DermXplain Clinical Decision Support",
