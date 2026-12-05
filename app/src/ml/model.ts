@@ -20,6 +20,7 @@ export interface ModelMeta {
   dense_weights: number[][]; // K x C
   dense_bias: number[];
   version?: string;
+  nevus_malignant_refer?: number; // tuned on validation for this model (v2+); v1 uses the triage.js default
 }
 
 export interface Analysis {
@@ -173,7 +174,7 @@ export async function analyze(src: string): Promise<Analysis> {
 
   const probs = calibratedProbs(logits, meta.temperature);
   const top3 = topK(probs, 3) as Analysis["top3"];
-  const decision = triage(probs);
+  const decision = triage(probs, meta.nevus_malignant_refer);
   const [camH, camW, K] = meta.feature_shape;
   const cam = gradCamPlusPlus(feats, camH, camW, K, meta.dense_weights, top3[0].index);
 
