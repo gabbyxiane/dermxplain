@@ -432,7 +432,9 @@ def metrics(probs, y):
     return out
 
 def evaluate(model, seed):
-    T = fit_temperature(predict_logits(model, val_df), val_df["y"].values)
+    val_logits = predict_logits(model, val_df)
+    T = fit_temperature(val_logits, val_df["y"].values)
+    np.save(OUT / f"val_probs_seed{seed}.npy", softmax(val_logits / T, 1))   # for tuning triage rules on validation only
     logits = predict_logits(model, test_df)
     raw, cal = softmax(logits, 1), softmax(logits / T, 1)
     y = test_df["y"].values
