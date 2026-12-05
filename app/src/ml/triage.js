@@ -37,9 +37,10 @@ export function topK(probs, k = 3) {
 
 /**
  * @param {number[]} probs calibrated probabilities in CLASSES order
+ * @param {number} [nevusMalignantRefer] safety-rule threshold; a model's meta file may carry its own
  * @returns {{tier: string, reason: string, uncertain: boolean}}
  */
-export function triage(probs) {
+export function triage(probs, nevusMalignantRefer = NEVUS_MALIGNANT_REFER) {
   const [first, second] = topK(probs, 2);
   const t = THRESHOLDS;
   if (first.p < t.minimum || first.p - second.p < t.margin) {
@@ -51,7 +52,7 @@ export function triage(probs) {
       : { tier: "urgent_referral", reason: "malignant_moderate", uncertain: false };
   }
   if (first.cls === "melanocytic_nevus") {
-    if (probs[MALIGNANT] >= NEVUS_MALIGNANT_REFER) {
+    if (probs[MALIGNANT] >= nevusMalignantRefer) {
       return { tier: "prompt_rhu", reason: "nevus_malignant_signal", uncertain: false };   // safety rule
     }
     return first.p >= t.confident
