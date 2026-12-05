@@ -3762,3 +3762,14 @@ h3 {
     line-height: 1.25;
   }
 }
+/* hero: keep the white primary button readable on hover (the global hover turned it navy-on-navy) */
+.hero .button.primary:hover,
+.hero .button.primary:focus-visible {
+  background: #e4f2ef;
+  color: var(--navy);
+  border-color: transparent;
+}
+.hero .button.ghost:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
