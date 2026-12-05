@@ -13,3 +13,4 @@ node_modules/
 
 # Figma Make export kept locally as the design reference (already merged into app/)
 design/
+app/dist/
