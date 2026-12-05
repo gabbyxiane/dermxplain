@@ -3,6 +3,7 @@ import { analyze, checkQuality, ensureModel, type Analysis, type QualityReport }
 import { CLASS_INFO, TIER_INFO, className } from "./ml/content";
 import { CASE_LIMIT, clearCases, deleteCase, loadCases, nextCaseId, saveCase, type CaseRecord } from "./ml/history";
 import { drawOverlay } from "./ml/gradcampp.js";
+import { getLang, setLang, t, tr } from "./i18n";
 
 // Resolved against Vite's base path so the app works at / (dev) and /dermxplain/ (GitHub Pages)
 const DEMO_IMAGE = `${import.meta.env.BASE_URL}assets/demo-lesion.png`;
@@ -184,7 +185,7 @@ function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      {paths[name]}
+      {tr(paths[name])}
     </svg>
   );
 }
@@ -329,8 +330,8 @@ function caseDate(iso: string) {
   const now = new Date();
   const time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   const days = Math.floor((new Date(now.toDateString()).getTime() - new Date(d.toDateString()).getTime()) / 864e5);
-  if (days === 0) return `Today, ${time}`;
-  if (days === 1) return `Yesterday, ${time}`;
+  if (days === 0) return `${t("Today")}, ${time}`;
+  if (days === 1) return `${t("Yesterday")}, ${time}`;
   return `${d.toLocaleDateString([], { day: "numeric", month: "short", year: d.getFullYear() === now.getFullYear() ? undefined : "numeric" })}, ${time}`;
 }
 
@@ -379,8 +380,8 @@ function Brand() {
     <div className="brand">
       <BrandMark />
       <span className="brand-text">
-        <strong>DermXplain</strong>
-        <small>Explainable clinical support</small>
+        <strong>{t("DermXplain")}</strong>
+        <small>{t("Explainable clinical support")}</small>
       </span>
     </div>
   );
@@ -435,12 +436,12 @@ function LanguageMenu({ language, onLanguage }: { language: Language; onLanguage
         onClick={() => setOpen(!open)}
       >
         <Icon name="language" size={18} />
-        <span className="lang-full">{current.label}</span>
-        <span className="lang-code">{current.code}</span>
+        <span className="lang-full">{tr(current.label)}</span>
+        <span className="lang-code">{tr(current.code)}</span>
         <Icon name="chevron" size={15} />
       </button>
       {open && (
-        <ul className="lang-list" role="listbox" aria-label="Choose language">
+        <ul className="lang-list" role="listbox" aria-label={t("Choose language")}>
           {LANGUAGES.map((l) => (
             <li key={l.id}>
               <button
@@ -453,8 +454,8 @@ function LanguageMenu({ language, onLanguage }: { language: Language; onLanguage
                 }}
               >
                 <span>
-                  <strong>{l.label}</strong>
-                  {l.native !== l.label && <small>{l.native}</small>}
+                  <strong>{tr(l.label)}</strong>
+                  {l.native !== l.label && <small>{tr(l.native)}</small>}
                 </span>
                 {l.id === language && <Icon name="check" size={17} />}
               </button>
@@ -490,11 +491,11 @@ function Header({
         <button
           className="brand-button"
           onClick={() => onPage("home")}
-          aria-label="DermXplain home"
+          aria-label={t("DermXplain home")}
         >
           <Brand />
         </button>
-        <nav className="desktop-nav" aria-label="Primary navigation">
+        <nav className="desktop-nav" aria-label={t("Primary navigation")}>
           {nav.map((item, index) => (
             <button
               key={item.id}
@@ -504,33 +505,33 @@ function Header({
               aria-label={copy.nav[index]}
             >
               <Icon name={item.icon} size={18} />
-              {copy.short[index]}
+              {tr(copy.short[index])}
             </button>
           ))}
         </nav>
         <div className="header-actions">
           <span className="offline-status" title={copy.offline}>
             <i></i>
-            <Icon name="wifi" size={16} /> <b>{copy.offline}</b>
+            <Icon name="wifi" size={16} /> <b>{tr(copy.offline)}</b>
           </span>
           <LanguageMenu language={language} onLanguage={onLanguage} />
           <button
             className="round-button accessibility-button"
             onClick={onAccessibility}
-            aria-label="Accessibility settings"
+            aria-label={t("Accessibility settings")}
           >
             <Icon name="accessibility" />
           </button>
           <button
             className="round-button help-button"
             onClick={onHelp}
-            aria-label="Help and support"
+            aria-label={t("Help and support")}
           >
             <Icon name="help" />
           </button>
-          <button className="profile-button" aria-label="Open profile" onClick={onProfile}>
-            <span>AM</span>
-            <b>Alex</b>
+          <button className="profile-button" aria-label={t("Open profile")} onClick={onProfile}>
+            <span>{t("AM")}</span>
+            <b>{t("Alex")}</b>
             <Icon name="chevron" size={15} />
           </button>
         </div>
@@ -553,11 +554,11 @@ function PageIntro({
   return (
     <div className="page-intro">
       <div>
-        <span className="eyebrow">{eyebrow}</span>
-        <h1>{title}</h1>
-        <p>{description}</p>
+        <span className="eyebrow">{tr(eyebrow)}</span>
+        <h1>{tr(title)}</h1>
+        <p>{tr(description)}</p>
       </div>
-      {action}
+      {tr(action)}
     </div>
   );
 }
@@ -576,53 +577,53 @@ function HomePage({
       <section className="hero">
         <div className="hero-copy">
           <span className="eyebrow light">
-            <Icon name="spark" size={16} /> {copy.heroTag}
+            <Icon name="spark" size={16} /> {tr(copy.heroTag)}
           </span>
           <h1>
-            {copy.heroTitle}
+            {tr(copy.heroTitle)}
             <br />
-            <em>{copy.heroAccent}</em>
+            <em>{tr(copy.heroAccent)}</em>
           </h1>
-          <p>{copy.heroBody}</p>
+          <p>{tr(copy.heroBody)}</p>
           <div className="hero-actions">
             <button className="button primary" onClick={() => onPage("assessment")}>
-              <Icon name="camera" /> {copy.start} <Icon name="arrow" size={18} />
+              <Icon name="camera" /> {tr(copy.start)} <Icon name="arrow" size={18} />
             </button>
             <button className="button ghost" onClick={() => onPage("guide")}>
-              <Icon name="book" /> {copy.browse}
+              <Icon name="book" /> {tr(copy.browse)}
             </button>
           </div>
           <div className="hero-trust">
             <span>
-              <Icon name="lock" size={17} /> Images stay on this device
-            </span>
+              <Icon name="lock" size={17} />{" "}{t("Images stay on this device")}
+</span>
             <span>
-              <Icon name="shield" size={17} /> Decision support, not diagnosis
-            </span>
+              <Icon name="shield" size={17} />{" "}{t("Decision support, not diagnosis")}
+</span>
           </div>
         </div>
         <div className="hero-demo">
           <div className="demo-top">
             <span>
-              <i></i> On-device analysis
-            </span>
-            <b>DX–0249</b>
+              <i></i>{" "}{t("On-device analysis")}
+</span>
+            <b>{t("DX–0249")}</b>
           </div>
           <div className="demo-image">
-            <img src={DEMO_IMAGE} alt="Demonstration skin assessment" />
+            <img src={DEMO_IMAGE} alt={t("Demonstration skin assessment")} />
             <span className="focus-ring"></span>
             <span className="image-label">
-              <Icon name="eye" size={16} /> Area of influence
-            </span>
+              <Icon name="eye" size={16} />{" "}{t("Area of influence")}
+</span>
           </div>
           <div className="demo-result">
             <div>
-              <small>Most likely classification</small>
-              <strong>Tinea</strong>
-              <span>Dermatophytosis</span>
+              <small>{t("Most likely classification")}</small>
+              <strong>{t("Tinea")}</strong>
+              <span>{t("Dermatophytosis")}</span>
             </div>
             <b>
-              82%<small>confidence</small>
+              82%<small>{t("confidence")}</small>
             </b>
           </div>
           <div className="demo-action">
@@ -630,42 +631,42 @@ function HomePage({
               <Icon name="clock" size={18} />
             </span>
             <div>
-              <small>Recommended next step</small>
-              <strong>Prompt RHU consultation</strong>
+              <small>{t("Recommended next step")}</small>
+              <strong>{t("Prompt RHU consultation")}</strong>
             </div>
             <Icon name="arrow" size={18} />
           </div>
         </div>
       </section>
 
-      <section className="stat-strip" aria-label="System qualities">
+      <section className="stat-strip" aria-label={t("System qualities")}>
         <div>
           <span>
             <Icon name="wifi" />
           </span>
-          <strong>Works offline</strong>
-          <small>After one-time installation</small>
+          <strong>{t("Works offline")}</strong>
+          <small>{t("After one-time installation")}</small>
         </div>
         <div>
           <span>
             <Icon name="eye" />
           </span>
-          <strong>Explains every result</strong>
-          <small>With a visual influence map</small>
+          <strong>{t("Explains every result")}</strong>
+          <small>{t("With a visual influence map")}</small>
         </div>
         <div>
           <span>
             <Icon name="lock" />
           </span>
-          <strong>Private by design</strong>
-          <small>No external image storage</small>
+          <strong>{t("Private by design")}</strong>
+          <small>{t("No external image storage")}</small>
         </div>
         <div>
           <span>
             <Icon name="book" />
           </span>
-          <strong>Clear triage guidance</strong>
-          <small>Aligned to RHU workflows</small>
+          <strong>{t("Clear triage guidance")}</strong>
+          <small>{t("Aligned to RHU workflows")}</small>
         </div>
       </section>
 
@@ -673,19 +674,19 @@ function HomePage({
         <div className="section-card recent-section">
           <div className="section-title">
             <div>
-              <span className="eyebrow">Saved on this device</span>
-              <h2>Recent assessments</h2>
+              <span className="eyebrow">{t("Saved on this device")}</span>
+              <h2>{t("Recent assessments")}</h2>
             </div>
             <button className="text-link" onClick={() => onPage("history")}>
-              View all <Icon name="arrow" size={17} />
+{t("View all")}{" "}<Icon name="arrow" size={17} />
             </button>
           </div>
           <div className="recent-list">
             {recent.length === 0 && (
               <div className="empty-state compact">
                 <Icon name="scan" size={26} />
-                <h3>No saved assessments yet</h3>
-                <p>Results you save appear here. Photos are never stored.</p>
+                <h3>{t("No saved assessments yet")}</h3>
+                <p>{t("Results you save appear here. Photos are never stored.")}</p>
               </div>
             )}
             {recent.map((item, index) => (
@@ -695,45 +696,45 @@ function HomePage({
                 </span>
                 <span className="recent-info">
                   <small>
-                    {item.id} · {item.date}
+                    {tr(item.id)} · {tr(item.date)}
                   </small>
-                  <strong>{item.condition}</strong>
-                  <span>{item.confidence}% confidence</span>
+                  <strong>{tr(item.condition)}</strong>
+                  <span>{tr(item.confidence)}{t("% confidence")}</span>
                 </span>
-                <span className={"tier " + item.tone}>{item.tier}</span>
+                <span className={"tier " + item.tone}>{tr(item.tier)}</span>
                 <Icon name="arrow" size={18} />
               </button>
             ))}
           </div>
         </div>
         <aside className="section-card getting-started">
-          <span className="eyebrow">Simple by design</span>
-          <h2>From image to action</h2>
+          <span className="eyebrow">{t("Simple by design")}</span>
+          <h2>{t("From image to action")}</h2>
           <div className="workflow-list">
             <div>
               <b>01</b>
               <span>
-                <strong>Capture clearly</strong>
-                <small>Use even light and include healthy skin around the concern.</small>
+                <strong>{t("Capture clearly")}</strong>
+                <small>{t("Use even light and include healthy skin around the concern.")}</small>
               </span>
             </div>
             <div>
               <b>02</b>
               <span>
-                <strong>Review the explanation</strong>
-                <small>See where the model focused and how confident it is.</small>
+                <strong>{t("Review the explanation")}</strong>
+                <small>{t("See where the model focused and how confident it is.")}</small>
               </span>
             </div>
             <div>
               <b>03</b>
               <span>
-                <strong>Use clinical judgment</strong>
-                <small>Consider the full patient context before acting.</small>
+                <strong>{t("Use clinical judgment")}</strong>
+                <small>{t("Consider the full patient context before acting.")}</small>
               </span>
             </div>
           </div>
           <button className="button soft" onClick={() => onPage("guide")}>
-            Learn how DermXplain works <Icon name="arrow" size={17} />
+{t("Learn how DermXplain works")}{" "}<Icon name="arrow" size={17} />
           </button>
         </aside>
       </section>
@@ -808,20 +809,20 @@ function AssessmentPage({
   return (
     <main id="main-content" className="page">
       <PageIntro
-        eyebrow="New assessment"
-        title={stage === "result" ? "Assessment result" : "Assess a skin concern"}
+        eyebrow={t("New assessment")}
+        title={stage === "result" ? t("Assessment result") : t("Assess a skin concern")}
         description={
           stage === "result"
-            ? "Review the classification, explanation, and recommended next step."
-            : "A guided four-step process designed for safe, consistent use at the point of care."
+            ? t("Review the classification, explanation, and recommended next step.")
+            : t("A guided four-step process designed for safe, consistent use at the point of care.")
         }
         action={
           <span className="privacy-chip">
-            <Icon name="lock" size={17} /> Private on-device analysis
-          </span>
+            <Icon name="lock" size={17} />{" "}{t("Private on-device analysis")}
+</span>
         }
       />
-      <div className="stepper" aria-label="Assessment progress">
+      <div className="stepper" aria-label={t("Assessment progress")}>
         {stages.map((item, index) => (
           <div key={item} className={stages.indexOf(stage) >= index ? "complete" : ""}>
             <span>
@@ -829,12 +830,12 @@ function AssessmentPage({
             </span>
             <b>
               {item === "safety"
-                ? "Safety"
+                ? t("Safety")
                 : item === "capture"
-                  ? "Image"
+                  ? t("Image")
                   : item === "review"
-                    ? "Clinical context"
-                    : "Result"}
+                    ? t("Clinical context")
+                    : t("Result")}
             </b>
           </div>
         ))}
@@ -845,8 +846,8 @@ function AssessmentPage({
           <div className="assessment-heading">
             <span className="number-badge">01</span>
             <div>
-              <h2>Check for urgent warning signs first</h2>
-              <p>Do not delay emergency care while waiting for an image assessment.</p>
+              <h2>{t("Check for urgent warning signs first")}</h2>
+              <p>{t("Do not delay emergency care while waiting for an image assessment.")}</p>
             </div>
           </div>
           <div className="safety-gate">
@@ -855,8 +856,8 @@ function AssessmentPage({
                 <Icon name="shield" size={30} />
               </span>
               <div>
-                <h3>Is the patient experiencing any of these?</h3>
-                <p>Select every sign that is currently present.</p>
+                <h3>{t("Is the patient experiencing any of these?")}</h3>
+                <p>{t("Select every sign that is currently present.")}</p>
               </div>
             </div>
             <div className="red-flag-grid">
@@ -883,7 +884,7 @@ function AssessmentPage({
                   <span>
                     <Icon name="check" size={15} />
                   </span>
-                  {flag}
+                  {tr(flag)}
                 </label>
               ))}
             </div>
@@ -891,44 +892,42 @@ function AssessmentPage({
               <div className="emergency-alert" role="alert">
                 <Icon name="alert" size={25} />
                 <div>
-                  <strong>Do not wait for image analysis</strong>
+                  <strong>{t("Do not wait for image analysis")}</strong>
                   <p>
-                    Follow your RHU emergency protocol or arrange immediate medical evaluation.
-                    DermXplain must not delay urgent care.
-                  </p>
+{t("Follow your RHU emergency protocol or arrange immediate medical evaluation. DermXplain must not delay urgent care.")}
+</p>
                   <label>
                     <input
                       type="checkbox"
                       checked={safetyAcknowledged}
                       onChange={(event) => setSafetyAcknowledged(event.target.checked)}
                     />{" "}
-                    Emergency guidance has been acknowledged
-                  </label>
+{t("Emergency guidance has been acknowledged")}
+</label>
                 </div>
               </div>
             ) : (
               <div className="no-red-flags">
                 <Icon name="check" />
                 <p>
-                  <strong>No urgent warning signs selected</strong>
+                  <strong>{t("No urgent warning signs selected")}</strong>
                   <span>
-                    Continue with the image assessment. Use clinical judgment if the patient’s
-                    condition changes.
-                  </span>
+{t("Continue with the image assessment. Use clinical judgment if the patient’s condition changes.")}
+</span>
                 </p>
               </div>
             )}
           </div>
           <div className="card-actions">
             <button className="button ghost" onClick={onDone}>
-              Cancel
-            </button>
+{t("Cancel")}
+</button>
             <button
               className="button primary"
               disabled={redFlags.length > 0 && !safetyAcknowledged}
               onClick={() => setStage("capture")}
             >
-              {redFlags.length > 0 ? "Continue for documentation" : "Continue to image"}{" "}
+              {redFlags.length > 0 ? t("Continue for documentation") : t("Continue to image")}{" "}
               <Icon name="arrow" size={18} />
             </button>
           </div>
@@ -940,20 +939,20 @@ function AssessmentPage({
           <div className="assessment-heading">
             <span className="number-badge">02</span>
             <div>
-              <h2>Add a clear image</h2>
+              <h2>{t("Add a clear image")}</h2>
               <p>
-                Capture the affected area in bright, even light. The image never leaves this device.
-              </p>
+{t("Capture the affected area in bright, even light. The image never leaves this device.")}
+</p>
             </div>
           </div>
           <div className="capture-grid">
             <div className={"upload-area " + (selected ? "has-image" : "")}>
               {selected ? (
                 <>
-                  <img src={imageSrc} alt="Selected demonstration image of skin concern" />
+                  <img src={imageSrc} alt={t("Selected demonstration image of skin concern")} />
                   <span className="ready-label">
-                    <Icon name="check" size={17} /> Image ready
-                  </span>
+                    <Icon name="check" size={17} />{" "}{t("Image ready")}
+</span>
                   <button
                     className="replace-button"
                     onClick={() => {
@@ -961,31 +960,31 @@ function AssessmentPage({
                       setQuality("idle");
                     }}
                   >
-                    Replace image
-                  </button>
+{t("Replace image")}
+</button>
                 </>
               ) : (
                 <>
                   <span className="camera-icon">
                     <Icon name="camera" size={35} />
                   </span>
-                  <h3>Add a skin image</h3>
-                  <p>Take or choose a photo, or try the demonstration image.</p>
+                  <h3>{t("Add a skin image")}</h3>
+                  <p>{t("Take or choose a photo, or try the demonstration image.")}</p>
                   <div>
                     <button className="button primary" onClick={selectImage}>
-                      <Icon name="camera" /> Use demo image
-                    </button>
+                      <Icon name="camera" />{" "}{t("Use demo image")}
+</button>
                     <label className="button outline file-button">
-                      <Icon name="upload" /> Choose from device
-                      <input
+                      <Icon name="upload" />{" "}{t("Choose from device")}
+<input
                         type="file"
                         accept="image/png,image/jpeg"
                         onChange={(event) => chooseFile(event.target.files?.[0])}
                       />
                     </label>
                     <label className="button outline file-button">
-                      <Icon name="camera" /> Take photo
-                      <input
+                      <Icon name="camera" />{" "}{t("Take photo")}
+<input
                         type="file"
                         accept="image/*"
                         capture="environment"
@@ -993,13 +992,13 @@ function AssessmentPage({
                       />
                     </label>
                   </div>
-                  <small>JPG or PNG · Stored only on this device</small>
+                  <small>{t("JPG or PNG · Stored only on this device")}</small>
                 </>
               )}
             </div>
             <aside className="capture-tips">
-              <span className="eyebrow">Photo checklist</span>
-              <h3>Help the model see clearly</h3>
+              <span className="eyebrow">{t("Photo checklist")}</span>
+              <h3>{t("Help the model see clearly")}</h3>
               {[
                 "Use bright, even lighting",
                 "Keep the affected area in focus",
@@ -1008,22 +1007,22 @@ function AssessmentPage({
               ].map((tip, index) => (
                 <div key={tip}>
                   <span>{index + 1}</span>
-                  <p>{tip}</p>
+                  <p>{tr(tip)}</p>
                 </div>
               ))}
               <div className="secure-note">
                 <Icon name="shield" />
                 <p>
-                  <strong>Designed for privacy</strong>
-                  <small>Images are processed locally and never sent to a server.</small>
+                  <strong>{t("Designed for privacy")}</strong>
+                  <small>{t("Images are processed locally and never sent to a server.")}</small>
                 </p>
               </div>
               {quality === "checking" && (
                 <div className="quality-report">
                   <Icon name="clock" />
                   <p>
-                    <strong>Checking image quality…</strong>
-                    <small>Looking at focus and lighting on this device.</small>
+                    <strong>{t("Checking image quality…")}</strong>
+                    <small>{t("Looking at focus and lighting on this device.")}</small>
                   </p>
                 </div>
               )}
@@ -1031,8 +1030,8 @@ function AssessmentPage({
                 <div className="quality-report">
                   <Icon name="check" />
                   <p>
-                    <strong>Image quality passed</strong>
-                    <small>Focus and lighting are suitable for analysis.</small>
+                    <strong>{t("Image quality passed")}</strong>
+                    <small>{t("Focus and lighting are suitable for analysis.")}</small>
                   </p>
                 </div>
               )}
@@ -1040,7 +1039,7 @@ function AssessmentPage({
                 <div className="quality-report quality-warning" role="status">
                   <Icon name="alert" />
                   <p>
-                    <strong>Consider retaking the photo</strong>
+                    <strong>{t("Consider retaking the photo")}</strong>
                     <small>
                       {qualityReport
                         ? qualityReport.problems
@@ -1054,9 +1053,9 @@ function AssessmentPage({
                                 })[p],
                             )
                             .join(" ")
-                        : "The image could not be checked."}{" "}
-                      You can continue, but results may be less reliable.
-                    </small>
+                        : t("The image could not be checked.")}{" "}
+{t("You can continue, but results may be less reliable.")}
+</small>
                   </p>
                 </div>
               )}
@@ -1064,14 +1063,14 @@ function AssessmentPage({
           </div>
           <div className="card-actions">
             <button className="button ghost" onClick={onDone}>
-              Cancel
-            </button>
+{t("Cancel")}
+</button>
             <button
               className="button primary"
               disabled={!selected || quality === "checking" || quality === "idle"}
               onClick={() => setStage("review")}
             >
-              Continue to clinical context <Icon name="arrow" size={18} />
+{t("Continue to clinical context")}{" "}<Icon name="arrow" size={18} />
             </button>
           </div>
         </section>
@@ -1082,18 +1081,18 @@ function AssessmentPage({
           <div className="assessment-heading">
             <span className="number-badge">03</span>
             <div>
-              <h2>Add clinical context</h2>
+              <h2>{t("Add clinical context")}</h2>
               <p>
-                These details support safer triage. They do not change the image classification.
-              </p>
+{t("These details support safer triage. They do not change the image classification.")}
+</p>
             </div>
           </div>
           <div className="review-grid">
             <div className="review-photo">
-              <img src={imageSrc} alt="Skin image being reviewed" />
+              <img src={imageSrc} alt={t("Skin image being reviewed")} />
               <button onClick={() => setStage("capture")}>
-                <Icon name="camera" size={17} /> Change image
-              </button>
+                <Icon name="camera" size={17} />{" "}{t("Change image")}
+</button>
             </div>
             <form
               className="context-form"
@@ -1103,26 +1102,26 @@ function AssessmentPage({
               }}
             >
               <label>
-                Where is the concern located?
-                <select value={location} onChange={(event) => setLocation(event.target.value)}>
-                  <option>Arm</option>
-                  <option>Leg</option>
-                  <option>Torso</option>
-                  <option>Head or neck</option>
-                  <option>Other</option>
+{t("Where is the concern located?")}
+<select value={location} onChange={(event) => setLocation(event.target.value)}>
+                  <option>{t("Arm")}</option>
+                  <option>{t("Leg")}</option>
+                  <option>{t("Torso")}</option>
+                  <option>{t("Head or neck")}</option>
+                  <option>{t("Other")}</option>
                 </select>
               </label>
               <label>
-                How long has it been present?
-                <select value={duration} onChange={(event) => setDuration(event.target.value)}>
-                  <option>Less than 1 week</option>
-                  <option>1–4 weeks</option>
-                  <option>More than 1 month</option>
-                  <option>Not sure</option>
+{t("How long has it been present?")}
+<select value={duration} onChange={(event) => setDuration(event.target.value)}>
+                  <option>{t("Less than 1 week")}</option>
+                  <option>{t("1–4 weeks")}</option>
+                  <option>{t("More than 1 month")}</option>
+                  <option>{t("Not sure")}</option>
                 </select>
               </label>
               <fieldset>
-                <legend>Are any warning signs present?</legend>
+                <legend>{t("Are any warning signs present?")}</legend>
                 {[
                   "Severe pain or intense itching",
                   "Rapid change or spreading",
@@ -1133,33 +1132,33 @@ function AssessmentPage({
                     <span>
                       <Icon name="check" size={14} />
                     </span>
-                    {text}
+                    {tr(text)}
                   </label>
                 ))}
               </fieldset>
               <div className="context-callout">
                 <Icon name="info" />
                 <p>
-                  <strong>Why this matters</strong>
+                  <strong>{t("Why this matters")}</strong>
                   <small>
-                    Symptoms and timing help determine the appropriate urgency and referral pathway.
-                  </small>
+{t("Symptoms and timing help determine the appropriate urgency and referral pathway.")}
+</small>
                 </p>
               </div>
               <div className="card-actions inline">
                 <button type="button" className="button ghost" onClick={() => setStage("capture")}>
-                  Back
-                </button>
+{t("Back")}
+</button>
                 <button className="button primary" disabled={analyzing}>
-                  <Icon name="spark" /> {analyzing ? "Analyzing on this device…" : "Analyze on this device"}
+                  <Icon name="spark" /> {analyzing ? t("Analyzing on this device…") : t("Analyze on this device")}
                 </button>
               </div>
               {analysisError && (
                 <div className="quality-report quality-warning" role="alert">
                   <Icon name="alert" />
                   <p>
-                    <strong>The analysis could not run</strong>
-                    <small>{analysisError}. Check that the app finished installing, then try again.</small>
+                    <strong>{t("The analysis could not run")}</strong>
+                    <small>{tr(analysisError)}{t(". Check that the app finished installing, then try again.")}</small>
                   </p>
                 </div>
               )}
@@ -1169,8 +1168,8 @@ function AssessmentPage({
       )}
       {stage !== "result" && stage !== "safety" && (
         <div className="draft-indicator">
-          <Icon name="check" size={15} /> Draft saved privately on this device
-        </div>
+          <Icon name="check" size={15} />{" "}{t("Draft saved privately on this device")}
+</div>
       )}
       {stage === "result" && (
         <ResultView
@@ -1214,7 +1213,7 @@ function HeatmapCanvas({ analysis, show }: { analysis: Analysis; show: boolean }
       height={448}
       className="heatmap-canvas"
       role="img"
-      aria-label={show ? "Skin image with Grad-CAM++ heatmap overlay" : "Skin image analysed by the model"}
+      aria-label={show ? t("Skin image with Grad-CAM++ heatmap overlay") : t("Skin image analysed by the model")}
     />
   );
 }
@@ -1260,28 +1259,27 @@ function ResultView({
           <span className="uncertain-icon">
             <Icon name="help" size={34} />
           </span>
-          <span className="eyebrow amber">Low-confidence result</span>
-          <h2>Unable to classify confidently</h2>
+          <span className="eyebrow amber">{t("Low-confidence result")}</span>
+          <h2>{t("Unable to classify confidently")}</h2>
           <p>
-            The model could not reliably distinguish between the leading possibilities. This is a
-            safe system response—not a failed assessment.
-          </p>
+{t("The model could not reliably distinguish between the leading possibilities. This is a safe system response—not a failed assessment.")}
+</p>
           <div className="uncertain-score">
             <div>
-              <small>Leading possibilities</small>
+              <small>{t("Leading possibilities")}</small>
               {analysis ? (
                 analysis.top3.slice(0, 2).map((item) => (
                   <strong key={item.cls}>
-                    {CLASS_INFO[item.cls].name} <span>{pct(item.p)}</span>
+                    {tr(CLASS_INFO[item.cls].name)} <span>{pct(item.p)}</span>
                   </strong>
                 ))
               ) : (
                 <>
                   <strong>
-                    Tinea <span>46%</span>
+{t("Tinea")}{" "}<span>46%</span>
                   </strong>
                   <strong>
-                    Atopic dermatitis <span>41%</span>
+{t("Atopic dermatitis")}{" "}<span>41%</span>
                   </strong>
                 </>
               )}
@@ -1290,66 +1288,64 @@ function ResultView({
               <Icon name="info" />
               <p>
                 {analysis && analysis.top3[0].p < 0.5
-                  ? "The top result is below 50% confidence, so DermXplain will not recommend a classification."
-                  : "The top two results are within 10%, so DermXplain will not recommend a classification."}
+                  ? t("The top result is below 50% confidence, so DermXplain will not recommend a classification.")
+                  : t("The top two results are within 10%, so DermXplain will not recommend a classification.")}
               </p>
             </div>
           </div>
-          <h3>What to do next</h3>
+          <h3>{t("What to do next")}</h3>
           <div className="uncertain-actions">
             <div>
               <span>1</span>
               <p>
-                <strong>Check the image</strong>
-                <small>Retake it if there is blur, glare, or poor framing.</small>
+                <strong>{t("Check the image")}</strong>
+                <small>{t("Retake it if there is blur, glare, or poor framing.")}</small>
               </p>
             </div>
             <div>
               <span>2</span>
               <p>
-                <strong>Use clinical findings</strong>
-                <small>Review symptoms, history, and the full skin examination.</small>
+                <strong>{t("Use clinical findings")}</strong>
+                <small>{t("Review symptoms, history, and the full skin examination.")}</small>
               </p>
             </div>
             <div>
               <span>3</span>
               <p>
-                <strong>Request specialist review</strong>
-                <small>Use an NTSP teleconsult or the next available referral pathway.</small>
+                <strong>{t("Request specialist review")}</strong>
+                <small>{t("Use an NTSP teleconsult or the next available referral pathway.")}</small>
               </p>
             </div>
           </div>
           <div className="card-actions inline">
             <button className="button outline" onClick={finish}>
-              Save and return home
-            </button>
+{t("Save and return home")}
+</button>
             <button className="button primary" onClick={onRetake ?? onFinish}>
-              <Icon name="camera" /> Retake image
-            </button>
+              <Icon name="camera" />{" "}{t("Retake image")}
+</button>
           </div>
         </section>
         <aside className="uncertain-referral">
           <span className="triage-symbol">
             <Icon name="clock" size={27} />
           </span>
-          <span className="eyebrow amber">Recommended action</span>
-          <h2>Urgent referral</h2>
+          <span className="eyebrow amber">{t("Recommended action")}</span>
+          <h2>{t("Urgent referral")}</h2>
           <p>
-            Arrange dermatology review at the next available appointment. A specialist should review
-            uncertain cases.
-          </p>
+{t("Arrange dermatology review at the next available appointment. A specialist should review uncertain cases.")}
+</p>
           <div className="time-box">
-            <small>Suggested timeframe</small>
-            <strong>As soon as practically available</strong>
+            <small>{t("Suggested timeframe")}</small>
+            <strong>{t("As soon as practically available")}</strong>
           </div>
           <div className="urgent-note">
             <Icon name="alert" />
             <p>
-              <strong>Escalate immediately if</strong>
+              <strong>{t("Escalate immediately if")}</strong>
               <small>
-                There is rapid change, severe pain, fever, facial swelling, breathing difficulty, or
-                the patient appears acutely unwell.
-              </small>
+{t("There is rapid change, severe pain, fever, facial swelling, breathing difficulty, or the patient appears acutely unwell.")}
+</small>
             </p>
           </div>
         </aside>
@@ -1363,53 +1359,52 @@ function ResultView({
         <section className="result-card classification-card">
           <div className="result-card-head">
             <span className="success-pill">
-              <Icon name="check" size={16} /> Analysis complete
-            </span>
+              <Icon name="check" size={16} />{" "}{t("Analysis complete")}
+</span>
             <span>
-              Case {caseId} · {when}
+{t("Case")}{" "}{tr(caseId)} · {tr(when)}
             </span>
           </div>
           <div className="classification">
             <div>
-              <small>Most likely classification</small>
+              <small>{t("Most likely classification")}</small>
               {top ? (
                 <>
                   <h2>
-                    {CLASS_INFO[top.cls].name}{" "}
-                    {CLASS_INFO[top.cls].subtitle && <span>({CLASS_INFO[top.cls].subtitle})</span>}
+                    {tr(CLASS_INFO[top.cls].name)}{" "}
+                    {CLASS_INFO[top.cls].subtitle && <span>({tr(CLASS_INFO[top.cls].subtitle)})</span>}
                   </h2>
-                  <p>The image shares visual patterns commonly associated with {CLASS_INFO[top.cls].pattern}.</p>
+                  <p>{t("The image shares visual patterns commonly associated with")}{" "}{tr(CLASS_INFO[top.cls].pattern)}.</p>
                 </>
               ) : (
                 <>
                   <h2>
-                    Tinea <span>(dermatophytosis)</span>
+{t("Tinea")}{" "}<span>{t("(dermatophytosis)")}</span>
                   </h2>
                   <p>
-                    The image shares visual patterns commonly associated with a superficial fungal skin
-                    infection.
-                  </p>
+{t("The image shares visual patterns commonly associated with a superficial fungal skin infection.")}
+</p>
                 </>
               )}
             </div>
             <div className="score">
               <strong>{top ? pct(top.p) : "82%"}</strong>
-              <span>confidence</span>
+              <span>{t("confidence")}</span>
             </div>
           </div>
           <div className="score-track">
             <i style={{ width: top ? pct(top.p) : "82%" }}></i>
           </div>
           <div className="track-labels">
-            <span>Lower confidence</span>
-            <span>Higher confidence</span>
+            <span>{t("Lower confidence")}</span>
+            <span>{t("Higher confidence")}</span>
           </div>
           {analysis && (
-            <ol className="top3-list" aria-label="Top three possibilities">
+            <ol className="top3-list" aria-label={t("Top three possibilities")}>
               {analysis.top3.map((item, rank) => (
                 <li key={item.cls}>
                   <b>{rank + 1}</b>
-                  <span>{className(item.cls)}</span>
+                  <span>{tr(className(item.cls))}</span>
                   <i>
                     <em style={{ width: pct(item.p) }}></em>
                   </i>
@@ -1422,18 +1417,17 @@ function ResultView({
             <div className="caution-callout" role="note">
               <Icon name="alert" />
               <p>
-                <strong>Test model.</strong> This build uses an untrained placeholder model, so these
-                numbers are meaningless. The trained model replaces it after training finishes.
-              </p>
+                <strong>{t("Test model.")}</strong>{" "}{t("This build uses an untrained placeholder model, so these numbers are meaningless. The trained model replaces it after training finishes.")}
+</p>
             </div>
           )}
         </section>
         <section className="result-card">
           <div className="section-title">
             <div>
-              <span className="eyebrow">Explainable AI</span>
-              <h2>Why the model suggested this</h2>
-              <p>Warmer colors show the areas that most influenced the classification.</p>
+              <span className="eyebrow">{t("Explainable AI")}</span>
+              <h2>{t("Why the model suggested this")}</h2>
+              <p>{t("Warmer colors show the areas that most influenced the classification.")}</p>
             </div>
             <button
               className={"switch-button " + (heatmap ? "on" : "")}
@@ -1443,7 +1437,7 @@ function ResultView({
               <i>
                 <b></b>
               </i>
-              {heatmap ? "Heatmap on" : "Heatmap off"}
+              {heatmap ? t("Heatmap on") : t("Heatmap off")}
             </button>
           </div>
           <div className="explanation-grid">
@@ -1452,72 +1446,69 @@ function ResultView({
                 <HeatmapCanvas analysis={analysis} show={heatmap} />
               ) : (
                 <>
-                  <img src={imageSrc} alt="Assessed skin concern" />
+                  <img src={imageSrc} alt={t("Assessed skin concern")} />
                   {heatmap && <span className="heatmap"></span>}
                 </>
               )}
               <small>
-                Grad-CAM++ visual explanation
-                {analysis ? ` · ${Math.round(analysis.inferenceMs)} ms on this device` : ""}
+{t("Grad-CAM++ visual explanation")}
+{analysis ? ` · ${Math.round(analysis.inferenceMs)} ms ${t("on this device")}` : ""}
               </small>
             </div>
             <div className="explanation-copy">
               <div className="influence-legend">
                 <i></i>
-                <span>Lower influence</span>
+                <span>{t("Lower influence")}</span>
                 <b></b>
-                <span>Higher influence</span>
+                <span>{t("Higher influence")}</span>
               </div>
-              <h3>What the model focused on</h3>
+              <h3>{t("What the model focused on")}</h3>
               {top ? (
                 <p>
-                  Warmer areas raised the {CLASS_INFO[top.cls].name.toLowerCase()} score the most. The
-                  map is computed on this device from the model&apos;s last convolutional layer.
-                </p>
+{t("Warmer areas raised the")}{" "}{getLang() === "en" ? CLASS_INFO[top.cls].name.toLowerCase() : tr(CLASS_INFO[top.cls].name)}{" "}{t("score the most. The map is computed on this device from the model's last convolutional layer.")}
+</p>
               ) : (
                 <p>
-                  The highlighted area follows the ring-shaped border of the visible skin change—a
-                  pattern often associated with tinea.
-                </p>
+{t("The highlighted area follows the ring-shaped border of the visible skin change—a pattern often associated with tinea.")}
+</p>
               )}
               <div className="positive-callout">
                 <Icon name="check" />
                 <p>
-                  <strong>{top ? "Check where the model looked" : "Focus overlaps the concern"}</strong>
+                  <strong>{top ? t("Check where the model looked") : t("Focus overlaps the concern")}</strong>
                   <small>
                     {top
-                      ? "Trust the result more if the warm area sits on the skin change, and less if it sits on background, hair, or a ruler."
-                      : "The model focused on the visible skin change rather than the background."}
+                      ? t("Trust the result more if the warm area sits on the skin change, and less if it sits on background, hair, or a ruler.")
+                      : t("The model focused on the visible skin change rather than the background.")}
                   </small>
                 </p>
               </div>
               <div className="caution-callout">
                 <Icon name="info" />
                 <p>
-                  A heatmap explains <strong>where</strong> the model looked. It does not prove the
-                  classification is correct.
-                </p>
+{t("A heatmap explains")}{" "}<strong>{t("where")}</strong>{" "}{t("the model looked. It does not prove the classification is correct.")}
+</p>
               </div>
             </div>
           </div>
         </section>
       </div>
       <aside className={"triage-panel" + (tier ? ` tier-${tier.tone}` : "")}>
-        <span className="eyebrow amber">Recommended next step</span>
+        <span className="eyebrow amber">{t("Recommended next step")}</span>
         <span className="triage-symbol">
           <Icon name={tier && tier.tone !== "consult" ? (tier.tone === "self" ? "check" : "alert") : "clock"} size={27} />
         </span>
-        <h2>{tier ? tier.title : "Prompt RHU consultation"}</h2>
+        <h2>{tier ? tr(tier.title) : t("Prompt RHU consultation")}</h2>
         <p>
           {tier
-            ? tier.summary
-            : "The patient should be assessed at the Rural Health Unit for confirmation and appropriate first-line management."}
+            ? tr(tier.summary)
+            : t("The patient should be assessed at the Rural Health Unit for confirmation and appropriate first-line management.")}
         </p>
         <div className="time-box">
-          <small>Suggested timeframe</small>
-          <strong>{tier ? tier.timeframe : "Within the next 2–3 days"}</strong>
+          <small>{t("Suggested timeframe")}</small>
+          <strong>{tier ? tr(tier.timeframe) : t("Within the next 2–3 days")}</strong>
         </div>
-        <h3>{tier?.tone === "self" ? "Advice to give" : "At the consultation"}</h3>
+        <h3>{tier?.tone === "self" ? t("Advice to give") : t("At the consultation")}</h3>
         <ul>
           {(tier
             ? tier.steps
@@ -1529,22 +1520,21 @@ function ResultView({
           ).map((step) => (
             <li key={step}>
               <Icon name="check" size={17} />
-              {step}
+              {tr(step)}
             </li>
           ))}
         </ul>
         <div className="urgent-note">
           <Icon name="alert" />
           <p>
-            <strong>Seek urgent care sooner if</strong>
+            <strong>{t("Seek urgent care sooner if")}</strong>
             <small>
-              There is rapid spreading, severe pain, fever, facial swelling, or breathing
-              difficulty.
-            </small>
+{t("There is rapid spreading, severe pain, fever, facial swelling, or breathing difficulty.")}
+</small>
           </p>
         </div>
         <button className="button primary full" onClick={finish}>
-          Save and finish <Icon name="arrow" size={18} />
+{t("Save and finish")}{" "}<Icon name="arrow" size={18} />
         </button>
         <button
           className="button outline full"
@@ -1571,11 +1561,11 @@ function ResultView({
                 )
           }
         >
-          <Icon name="download" size={18} /> Save summary
-        </button>
+          <Icon name="download" size={18} />{" "}{t("Save summary")}
+</button>
         <button className="model-link" onClick={() => setModelInfo(true)}>
-          <Icon name="info" size={17} /> Model, evidence, and limitations
-        </button>
+          <Icon name="info" size={17} />{" "}{t("Model, evidence, and limitations")}
+</button>
       </aside>
       <SafetyNote />
       {modelInfo && <ModelInfoModal onClose={() => setModelInfo(false)} />}
@@ -1593,60 +1583,60 @@ function ModelInfoModal({ onClose }: { onClose: () => void }) {
         aria-labelledby="model-title"
         onClick={(event) => event.stopPropagation()}
       >
-        <button className="modal-close" aria-label="Close model information" onClick={onClose}>
+        <button className="modal-close" aria-label={t("Close model information")} onClick={onClose}>
           <Icon name="close" />
         </button>
         <span className="help-art">
           <Icon name="spark" size={30} />
         </span>
-        <span className="eyebrow">Responsible AI</span>
-        <h2 id="model-title">How this result was produced</h2>
+        <span className="eyebrow">{t("Responsible AI")}</span>
+        <h2 id="model-title">{t("How this result was produced")}</h2>
         <div className="model-facts">
           <div>
-            <small>Classification model</small>
-            <strong>MobileNetV3-Large · v1.0 (fp16)</strong>
+            <small>{t("Classification model")}</small>
+            <strong>{t("MobileNetV3-Large · v1.0 (fp16)")}</strong>
           </div>
           <div>
-            <small>Visual explanation</small>
-            <strong>Grad-CAM++</strong>
+            <small>{t("Visual explanation")}</small>
+            <strong>{t("Grad-CAM++")}</strong>
           </div>
           <div>
-            <small>Processing</small>
-            <strong>On-device · No image upload</strong>
+            <small>{t("Processing")}</small>
+            <strong>{t("On-device · No image upload")}</strong>
           </div>
           <div>
-            <small>Supported classes</small>
-            <strong>6 Philippine-prevalent categories</strong>
+            <small>{t("Supported classes")}</small>
+            <strong>{t("6 Philippine-prevalent categories")}</strong>
           </div>
         </div>
-        <h3>Important limitations</h3>
+        <h3>{t("Important limitations")}</h3>
         <ul>
           <li>
             <Icon name="info" size={17} />
-            The model cannot identify conditions outside its six supported classes.
-          </li>
+{t("The model cannot identify conditions outside its six supported classes.")}
+</li>
           <li>
             <Icon name="info" size={17} />
-            Confidence is not the probability that the diagnosis is correct.
-          </li>
+{t("Confidence is not the probability that the diagnosis is correct.")}
+</li>
           <li>
             <Icon name="info" size={17} />
-            Training data may not represent every Filipino skin tone or presentation.
-          </li>
+{t("Training data may not represent every Filipino skin tone or presentation.")}
+</li>
           <li>
             <Icon name="info" size={17} />
-            The heatmap shows influence, not proof of clinical correctness.
-          </li>
+{t("The heatmap shows influence, not proof of clinical correctness.")}
+</li>
         </ul>
         <div className="modal-caution">
           <Icon name="shield" />
           <p>
-            A qualified healthcare professional must make the final clinical and referral decision.
-          </p>
+{t("A qualified healthcare professional must make the final clinical and referral decision.")}
+</p>
         </div>
         <button className="button primary full" onClick={onClose}>
-          I understand
-        </button>
+{t("I understand")}
+</button>
       </article>
     </div>
   );
@@ -1690,20 +1680,20 @@ function HistoryPage({ onStart }: { onStart: () => void }) {
       ].join("\n"),
     );
   const removeAll = () => {
-    if (window.confirm("Delete all saved results on this device? This cannot be undone.")) {
+    if (window.confirm(t("Delete all saved results on this device? This cannot be undone."))) {
       setRecords(clearCases());
     }
   };
   return (
     <main id="main-content" className="page">
       <PageIntro
-        eyebrow="Saved locally"
-        title="Case history"
-        description="Results saved privately on this device. Photos are never stored, and nothing is uploaded."
+        eyebrow={t("Saved locally")}
+        title={t("Case history")}
+        description={t("Results saved privately on this device. Photos are never stored, and nothing is uploaded.")}
         action={
           <button className="button primary" onClick={exportCases} disabled={records.length === 0}>
-            <Icon name="download" /> Export summary
-          </button>
+            <Icon name="download" />{" "}{t("Export summary")}
+</button>
         }
       />
       <section className="history-overview">
@@ -1712,8 +1702,8 @@ function HistoryPage({ onStart }: { onStart: () => void }) {
             <Icon name="history" />
           </span>
           <p>
-            <strong>{records.length}</strong>
-            <small>Total assessments</small>
+            <strong>{tr(records.length)}</strong>
+            <small>{t("Total assessments")}</small>
           </p>
         </div>
         <div>
@@ -1721,8 +1711,8 @@ function HistoryPage({ onStart }: { onStart: () => void }) {
             <Icon name="check" />
           </span>
           <p>
-            <strong>{thisMonth}</strong>
-            <small>This month</small>
+            <strong>{tr(thisMonth)}</strong>
+            <small>{t("This month")}</small>
           </p>
         </div>
         <div>
@@ -1730,16 +1720,16 @@ function HistoryPage({ onStart }: { onStart: () => void }) {
             <Icon name="alert" />
           </span>
           <p>
-            <strong>{followUp}</strong>
-            <small>Urgent or emergency referral</small>
+            <strong>{tr(followUp)}</strong>
+            <small>{t("Urgent or emergency referral")}</small>
           </p>
         </div>
         <div className="storage-summary">
           <p>
-            <strong>Private device storage</strong>
+            <strong>{t("Private device storage")}</strong>
             <small>
-              {records.length} of {CASE_LIMIT} case slots used
-            </small>
+              {tr(records.length)}{" "}{t("of")}{" "}{tr(CASE_LIMIT)}{" "}{t("case slots used")}
+</small>
           </p>
           <span>
             <i style={{ width: `${(records.length / CASE_LIMIT) * 100}%` }}></i>
@@ -1753,44 +1743,44 @@ function HistoryPage({ onStart }: { onStart: () => void }) {
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search by case ID, result, site, or triage…"
+              placeholder={t("Search by case ID, result, site, or triage…")}
             />
-            <span className="sr-only">Search case history</span>
+            <span className="sr-only">{t("Search case history")}</span>
           </label>
           <label className="toolbar-select">
             <Icon name="filter" size={18} />
             <select
-              aria-label="Filter cases by recommended action"
+              aria-label={t("Filter cases by recommended action")}
               value={tierFilter}
               onChange={(event) => setTierFilter(event.target.value)}
             >
-              <option value="all">All actions</option>
-              <option value="self">Self-manageable</option>
-              <option value="consult">RHU consultation</option>
-              <option value="urgent">Urgent referral</option>
-              <option value="emergency">Emergency referral</option>
+              <option value="all">{t("All actions")}</option>
+              <option value="self">{t("Self-manageable")}</option>
+              <option value="consult">{t("RHU consultation")}</option>
+              <option value="urgent">{t("Urgent referral")}</option>
+              <option value="emergency">{t("Emergency referral")}</option>
             </select>
             <Icon name="chevron" size={15} />
           </label>
           <label className="toolbar-select">
             <Icon name="calendar" size={18} />
             <select
-              aria-label="Filter cases by date"
+              aria-label={t("Filter cases by date")}
               value={dateFilter}
               onChange={(event) => setDateFilter(event.target.value)}
             >
-              <option value="all">All dates</option>
-              <option value="7">Last 7 days</option>
-              <option value="30">Last 30 days</option>
+              <option value="all">{t("All dates")}</option>
+              <option value="7">{t("Last 7 days")}</option>
+              <option value="30">{t("Last 30 days")}</option>
             </select>
             <Icon name="chevron" size={15} />
           </label>
         </div>
         <div className="case-table-head">
-          <span>Case</span>
-          <span>Classification</span>
-          <span>Confidence</span>
-          <span>Recommended action</span>
+          <span>{t("Case")}</span>
+          <span>{t("Classification")}</span>
+          <span>{t("Confidence")}</span>
+          <span>{t("Recommended action")}</span>
           <span></span>
         </div>
         <div className="history-list">
@@ -1801,23 +1791,23 @@ function HistoryPage({ onStart }: { onStart: () => void }) {
                   <Icon name="scan" />
                 </span>
                 <p>
-                  <strong>{item.id}</strong>
+                  <strong>{tr(item.id)}</strong>
                   <small>
-                    {item.date} · {item.location}
+                    {tr(item.date)} · {tr(item.location)}
                   </small>
                 </p>
               </div>
               <div className="history-condition">
-                <strong>{item.condition}</strong>
-                <small>{item.record.uncertain ? "Uncertain result" : "Image assessment completed"}</small>
+                <strong>{tr(item.condition)}</strong>
+                <small>{item.record.uncertain ? t("Uncertain result") : t("Image assessment completed")}</small>
               </div>
               <div className="confidence-cell">
-                <strong>{item.confidence}%</strong>
+                <strong>{tr(item.confidence)}%</strong>
                 <span>
                   <i style={{ width: item.confidence + "%" }}></i>
                 </span>
               </div>
-              <span className={"tier " + item.tone}>{item.tier}</span>
+              <span className={"tier " + item.tone}>{tr(item.tier)}</span>
               <button
                 className="row-action"
                 aria-label={"View " + item.id}
@@ -1831,26 +1821,26 @@ function HistoryPage({ onStart }: { onStart: () => void }) {
         {records.length === 0 ? (
           <div className="empty-state">
             <Icon name="history" size={30} />
-            <h3>No saved assessments yet</h3>
-            <p>Finish an assessment with “Save and finish”. Only the result is kept, never the photo.</p>
+            <h3>{t("No saved assessments yet")}</h3>
+            <p>{t("Finish an assessment with “Save and finish”. Only the result is kept, never the photo.")}</p>
             <button className="button primary" onClick={onStart}>
-              <Icon name="scan" /> Start an assessment
-            </button>
+              <Icon name="scan" />{" "}{t("Start an assessment")}
+</button>
           </div>
         ) : (
           filtered.length === 0 && (
             <div className="empty-state">
               <Icon name="search" size={30} />
-              <h3>No matching cases</h3>
-              <p>Try a different case ID, condition, or triage term.</p>
+              <h3>{t("No matching cases")}</h3>
+              <p>{t("Try a different case ID, condition, or triage term.")}</p>
             </div>
           )
         )}
         {records.length > 0 && (
           <div className="history-footer">
             <button className="text-link danger" onClick={removeAll}>
-              Delete all saved results
-            </button>
+{t("Delete all saved results")}
+</button>
           </div>
         )}
       </section>
@@ -1889,56 +1879,56 @@ function CaseModal({
         aria-labelledby="case-title"
         onClick={(event) => event.stopPropagation()}
       >
-        <button className="modal-close" aria-label="Close" onClick={onClose}>
+        <button className="modal-close" aria-label={t("Close")} onClick={onClose}>
           <Icon name="close" />
         </button>
         <span className="condition-type">
-          {view.id} · {view.date}
+          {tr(view.id)} · {tr(view.date)}
         </span>
-        <h2 id="case-title">{view.condition}</h2>
+        <h2 id="case-title">{tr(view.condition)}</h2>
         <h3>
-          {view.confidence}% confidence{record.uncertain ? " · uncertain" : ""}
+          {tr(view.confidence)}{t("% confidence")}{record.uncertain ? t(" · uncertain") : ""}
         </h3>
-        <span className={"tier " + view.tone}>{view.tier}</span>
-        <h4>Top 3 results</h4>
+        <span className={"tier " + view.tone}>{tr(view.tier)}</span>
+        <h4>{t("Top 3 results")}</h4>
         <ul className="case-top3">
           {record.top3.map((t) => (
             <li key={t.cls}>
-              <span>{className(t.cls)}</span>
+              <span>{tr(className(t.cls))}</span>
               <strong>{Math.round(t.p * 100)}%</strong>
             </li>
           ))}
         </ul>
-        <h4>Recommended next steps</h4>
+        <h4>{t("Recommended next steps")}</h4>
         <ul>
           {tier.steps.map((step) => (
             <li key={step}>
               <Icon name="check" size={17} />
-              {step}
+              {tr(step)}
             </li>
           ))}
         </ul>
         <div className="profile-details">
           <div>
-            <small>Body site</small>
+            <small>{t("Body site")}</small>
             <strong>{record.location || "Not recorded"}</strong>
           </div>
           <div>
-            <small>Duration</small>
+            <small>{t("Duration")}</small>
             <strong>{record.duration || "Not recorded"}</strong>
           </div>
           <div>
-            <small>Model</small>
-            <strong>{record.modelVersion}</strong>
+            <small>{t("Model")}</small>
+            <strong>{tr(record.modelVersion)}</strong>
           </div>
         </div>
         <div className="modal-caution">
           <Icon name="info" />
-          <p>The photo was not saved. This record is decision support, not a confirmed diagnosis.</p>
+          <p>{t("The photo was not saved. This record is decision support, not a confirmed diagnosis.")}</p>
         </div>
         <button className="button outline full" onClick={onDelete}>
-          Delete this record
-        </button>
+{t("Delete this record")}
+</button>
       </article>
     </div>
   );
@@ -1962,13 +1952,13 @@ function GuidePage({ onStart }: { onStart: () => void }) {
   return (
     <main id="main-content" className="page">
       <PageIntro
-        eyebrow="Clinical reference"
-        title="Condition guide"
-        description="Plain-language reference information for the six skin-condition classes supported by DermXplain."
+        eyebrow={t("Clinical reference")}
+        title={t("Condition guide")}
+        description={t("Plain-language reference information for the six skin-condition classes supported by DermXplain.")}
         action={
           <button className="button primary" onClick={onStart}>
-            <Icon name="scan" /> Start assessment
-          </button>
+            <Icon name="scan" />{" "}{t("Start assessment")}
+</button>
         }
       />
       <section className="guide-search">
@@ -1977,9 +1967,9 @@ function GuidePage({ onStart }: { onStart: () => void }) {
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search conditions or visual signs…"
+            placeholder={t("Search conditions or visual signs…")}
           />
-          <span className="sr-only">Search condition guide</span>
+          <span className="sr-only">{t("Search condition guide")}</span>
         </label>
         <div className="category-tabs">
           {categories.map((item) => (
@@ -1988,7 +1978,7 @@ function GuidePage({ onStart }: { onStart: () => void }) {
               onClick={() => setCategory(item)}
               key={item}
             >
-              {item}
+              {tr(item)}
             </button>
           ))}
         </div>
@@ -1997,16 +1987,16 @@ function GuidePage({ onStart }: { onStart: () => void }) {
         {filtered.map((item, index) => (
           <article className="condition-card" key={item.name}>
             <div className={"condition-visual " + item.color}>
-              <GuidePhoto src={item.image} alt={`Example of ${item.name.toLowerCase()}`} />
+              <GuidePhoto src={item.image} alt={`${t("Example of")} ${tr(item.name)}`} />
               <span>{String(index + 1).padStart(2, "0")}</span>
             </div>
             <div className="condition-body">
-              <span className="condition-type">{item.type}</span>
-              <h2>{item.name}</h2>
-              {item.subtitle && <small>{item.subtitle}</small>}
-              <p>{item.summary}</p>
+              <span className="condition-type">{tr(item.type)}</span>
+              <h2>{tr(item.name)}</h2>
+              {item.subtitle && <small>{tr(item.subtitle)}</small>}
+              <p>{tr(item.summary)}</p>
               <button className="text-link" onClick={() => setSelected(item)}>
-                View signs and guidance <Icon name="arrow" size={17} />
+{t("View signs and guidance")}{" "}<Icon name="arrow" size={17} />
               </button>
             </div>
           </article>
@@ -2015,38 +2005,38 @@ function GuidePage({ onStart }: { onStart: () => void }) {
       {filtered.length === 0 && (
         <div className="empty-state guide-empty">
           <Icon name="search" size={30} />
-          <h3>No conditions found</h3>
-          <p>Try another search term or category.</p>
+          <h3>{t("No conditions found")}</h3>
+          <p>{t("Try another search term or category.")}</p>
         </div>
       )}
       <section className="triage-guide">
         <div className="section-title">
           <div>
-            <span className="eyebrow">Action framework</span>
-            <h2>Four levels of triage guidance</h2>
-            <p>The recommendation combines classification confidence with safety-focused rules.</p>
+            <span className="eyebrow">{t("Action framework")}</span>
+            <h2>{t("Four levels of triage guidance")}</h2>
+            <p>{t("The recommendation combines classification confidence with safety-focused rules.")}</p>
           </div>
         </div>
         <div className="tier-grid">
           <div className="self">
             <span>01</span>
-            <h3>Self-manageable</h3>
-            <p>Education and monitoring, with return advice if the lesion changes.</p>
+            <h3>{t("Self-manageable")}</h3>
+            <p>{t("Education and monitoring, with return advice if the lesion changes.")}</p>
           </div>
           <div className="consult">
             <span>02</span>
-            <h3>Prompt RHU consultation</h3>
-            <p>Assessment and first-line management at the local health unit.</p>
+            <h3>{t("Prompt RHU consultation")}</h3>
+            <p>{t("Assessment and first-line management at the local health unit.")}</p>
           </div>
           <div className="urgent">
             <span>03</span>
-            <h3>Urgent referral</h3>
-            <p>Dermatology review at the next available specialist appointment.</p>
+            <h3>{t("Urgent referral")}</h3>
+            <p>{t("Dermatology review at the next available specialist appointment.")}</p>
           </div>
           <div className="emergency">
             <span>04</span>
-            <h3>Emergency referral</h3>
-            <p>Expedited specialist consultation and biopsy consideration.</p>
+            <h3>{t("Emergency referral")}</h3>
+            <p>{t("Expedited specialist consultation and biopsy consideration.")}</p>
           </div>
         </div>
       </section>
@@ -2060,32 +2050,31 @@ function GuidePage({ onStart }: { onStart: () => void }) {
             aria-labelledby="condition-title"
             onClick={(event) => event.stopPropagation()}
           >
-            <button className="modal-close" aria-label="Close" onClick={() => setSelected(null)}>
+            <button className="modal-close" aria-label={t("Close")} onClick={() => setSelected(null)}>
               <Icon name="close" />
             </button>
             <figure className={"condition-modal-photo " + selected.color}>
-              <GuidePhoto src={selected.image} alt={`Example of ${selected.name.toLowerCase()}`} />
-              <figcaption>{selected.credit}</figcaption>
+              <GuidePhoto src={selected.image} alt={`${t("Example of")} ${tr(selected.name)}`} />
+              <figcaption>{tr(selected.credit)}</figcaption>
             </figure>
-            <span className="condition-type">{selected.type}</span>
-            <h2 id="condition-title">{selected.name}</h2>
-            {selected.subtitle && <h3>{selected.subtitle}</h3>}
-            <p>{selected.summary}</p>
-            <h4>Common visual signs</h4>
+            <span className="condition-type">{tr(selected.type)}</span>
+            <h2 id="condition-title">{tr(selected.name)}</h2>
+            {selected.subtitle && <h3>{tr(selected.subtitle)}</h3>}
+            <p>{tr(selected.summary)}</p>
+            <h4>{t("Common visual signs")}</h4>
             <ul>
               {selected.signs.map((sign) => (
                 <li key={sign}>
                   <Icon name="check" size={17} />
-                  {sign}
+                  {tr(sign)}
                 </li>
               ))}
             </ul>
             <div className="modal-caution">
               <Icon name="info" />
               <p>
-                Visual signs can overlap across conditions. Use this guide as a reference—not as a
-                standalone diagnosis.
-              </p>
+{t("Visual signs can overlap across conditions. Use this guide as a reference—not as a standalone diagnosis.")}
+</p>
             </div>
             <button
               className="button primary full"
@@ -2094,8 +2083,8 @@ function GuidePage({ onStart }: { onStart: () => void }) {
                 onStart();
               }}
             >
-              Start an assessment
-            </button>
+{t("Start an assessment")}
+</button>
           </article>
         </div>
       )}
@@ -2108,12 +2097,11 @@ function SafetyNote({ compact = false }: { compact?: boolean }) {
     <div className={"safety-note " + (compact ? "compact" : "")}>
       <Icon name="shield" />
       <p>
-        <strong>Clinical decision support—not a diagnosis.</strong>
+        <strong>{t("Clinical decision support—not a diagnosis.")}</strong>
         <span>
           {" "}
-          Always consider the patient’s history, symptoms, and full clinical presentation. If the
-          patient appears acutely unwell, follow your RHU emergency protocol.
-        </span>
+{t("Always consider the patient’s history, symptoms, and full clinical presentation. If the patient appears acutely unwell, follow your RHU emergency protocol.")}
+</span>
       </p>
     </div>
   );
@@ -2167,18 +2155,18 @@ function AccessibilityPanel({
             <Icon name="accessibility" size={25} />
           </span>
           <div>
-            <small>Display preferences</small>
-            <h2 id="access-title">Accessibility</h2>
+            <small>{t("Display preferences")}</small>
+            <h2 id="access-title">{t("Accessibility")}</h2>
           </div>
           <button
             className="modal-close"
             onClick={onClose}
-            aria-label="Close accessibility settings"
+            aria-label={t("Close accessibility settings")}
           >
             <Icon name="close" />
           </button>
         </div>
-        <p>Adjust the interface for more comfortable reading. Changes apply immediately.</p>
+        <p>{t("Adjust the interface for more comfortable reading. Changes apply immediately.")}</p>
         <div className="access-options">
           {options.map((option) => (
             <button
@@ -2187,10 +2175,10 @@ function AccessibilityPanel({
               onClick={() => onToggle(option.key)}
               aria-pressed={values[option.key]}
             >
-              <i>{option.icon}</i>
+              <i>{tr(option.icon)}</i>
               <span>
-                <strong>{option.title}</strong>
-                <small>{option.desc}</small>
+                <strong>{tr(option.title)}</strong>
+                <small>{tr(option.desc)}</small>
               </span>
               <b>
                 <i></i>
@@ -2201,13 +2189,12 @@ function AccessibilityPanel({
         <div className="access-note">
           <Icon name="info" />
           <p>
-            DermXplain supports keyboard navigation, screen readers, visible focus indicators, and
-            comfortable touch targets.
-          </p>
+{t("DermXplain supports keyboard navigation, screen readers, visible focus indicators, and comfortable touch targets.")}
+</p>
         </div>
         <button className="button primary full" onClick={onClose}>
-          Apply preferences
-        </button>
+{t("Apply preferences")}
+</button>
       </aside>
     </div>
   );
@@ -2224,7 +2211,7 @@ function HelpModal({ onClose }: { onClose: () => void }) {
         aria-labelledby="help-title"
         onClick={(event) => event.stopPropagation()}
       >
-        <button className="modal-close" onClick={onClose} aria-label="Close help">
+        <button className="modal-close" onClick={onClose} aria-label={t("Close help")}>
           <Icon name="close" />
         </button>
         {view === "menu" && (
@@ -2232,21 +2219,20 @@ function HelpModal({ onClose }: { onClose: () => void }) {
             <span className="help-art">
               <Icon name="help" size={31} />
             </span>
-            <h2 id="help-title">How can we help?</h2>
+            <h2 id="help-title">{t("How can we help?")}</h2>
             <p>
-              DermXplain guides you through every assessment. For clinical concerns, follow your RHU
-              protocols. For technical support, contact your system administrator.
-            </p>
+{t("DermXplain guides you through every assessment. For clinical concerns, follow your RHU protocols. For technical support, contact your system administrator.")}
+</p>
             <div className="help-links">
               <button onClick={() => setView("quick")}>
                 <Icon name="book" />
-                Read the quick-start guide
-                <Icon name="arrow" size={17} />
+{t("Read the quick-start guide")}
+<Icon name="arrow" size={17} />
               </button>
               <button onClick={() => setView("privacy")}>
                 <Icon name="shield" />
-                Review privacy and safety
-                <Icon name="arrow" size={17} />
+{t("Review privacy and safety")}
+<Icon name="arrow" size={17} />
               </button>
             </div>
           </>
@@ -2254,40 +2240,40 @@ function HelpModal({ onClose }: { onClose: () => void }) {
         {view === "quick" && (
           <>
             <button className="modal-back-button" onClick={() => setView("menu")}>
-              ← Help center
-            </button>
+{t("← Help center")}
+</button>
             <span className="help-art">
               <Icon name="book" size={31} />
             </span>
-            <h2 id="help-title">Quick-start guide</h2>
-            <p>Complete a safe assessment in four clear steps.</p>
+            <h2 id="help-title">{t("Quick-start guide")}</h2>
+            <p>{t("Complete a safe assessment in four clear steps.")}</p>
             <div className="quick-guide-list">
               <div>
                 <b>1</b>
                 <span>
-                  <strong>Check urgent warning signs</strong>
-                  <small>Follow RHU emergency protocol before using the classifier.</small>
+                  <strong>{t("Check urgent warning signs")}</strong>
+                  <small>{t("Follow RHU emergency protocol before using the classifier.")}</small>
                 </span>
               </div>
               <div>
                 <b>2</b>
                 <span>
-                  <strong>Add a clear image</strong>
-                  <small>Use even light, steady focus, and include nearby healthy skin.</small>
+                  <strong>{t("Add a clear image")}</strong>
+                  <small>{t("Use even light, steady focus, and include nearby healthy skin.")}</small>
                 </span>
               </div>
               <div>
                 <b>3</b>
                 <span>
-                  <strong>Add clinical context</strong>
-                  <small>Record body location, duration, symptoms, and warning signs.</small>
+                  <strong>{t("Add clinical context")}</strong>
+                  <small>{t("Record body location, duration, symptoms, and warning signs.")}</small>
                 </span>
               </div>
               <div>
                 <b>4</b>
                 <span>
-                  <strong>Review before acting</strong>
-                  <small>Check confidence, the heatmap, limitations, and triage guidance.</small>
+                  <strong>{t("Review before acting")}</strong>
+                  <small>{t("Check confidence, the heatmap, limitations, and triage guidance.")}</small>
                 </span>
               </div>
             </div>
@@ -2296,61 +2282,59 @@ function HelpModal({ onClose }: { onClose: () => void }) {
         {view === "privacy" && (
           <>
             <button className="modal-back-button" onClick={() => setView("menu")}>
-              ← Help center
-            </button>
+{t("← Help center")}
+</button>
             <span className="help-art">
               <Icon name="shield" size={31} />
             </span>
-            <h2 id="help-title">Privacy and safety</h2>
+            <h2 id="help-title">{t("Privacy and safety")}</h2>
             <p>
-              DermXplain is designed to minimize patient-data exposure and support—not
-              replace—clinical judgment.
-            </p>
+{t("DermXplain is designed to minimize patient-data exposure and support—not replace—clinical judgment.")}
+</p>
             <div className="privacy-list">
               <div>
                 <Icon name="lock" />
                 <p>
-                  <strong>On-device processing</strong>
+                  <strong>{t("On-device processing")}</strong>
                   <small>
-                    Images are analyzed locally and are not uploaded to an external server.
-                  </small>
+{t("Images are analyzed locally and are not uploaded to an external server.")}
+</small>
                 </p>
               </div>
               <div>
                 <Icon name="history" />
                 <p>
-                  <strong>Local case history</strong>
+                  <strong>{t("Local case history")}</strong>
                   <small>
-                    Assessment records remain on this device and should use anonymous case IDs.
-                  </small>
+{t("Assessment records remain on this device and should use anonymous case IDs.")}
+</small>
                 </p>
               </div>
               <div>
                 <Icon name="alert" />
                 <p>
-                  <strong>Emergency care comes first</strong>
-                  <small>Never delay urgent evaluation while waiting for image analysis.</small>
+                  <strong>{t("Emergency care comes first")}</strong>
+                  <small>{t("Never delay urgent evaluation while waiting for image analysis.")}</small>
                 </p>
               </div>
               <div>
                 <Icon name="eye" />
                 <p>
-                  <strong>Human oversight is required</strong>
-                  <small>A qualified healthcare professional makes the final decision.</small>
+                  <strong>{t("Human oversight is required")}</strong>
+                  <small>{t("A qualified healthcare professional makes the final decision.")}</small>
                 </p>
               </div>
             </div>
             <div className="modal-caution">
               <Icon name="info" />
               <p>
-                Before real deployment, local retention, deletion, consent, and device-security
-                policies must be approved by the responsible institution.
-              </p>
+{t("Before real deployment, local retention, deletion, consent, and device-security policies must be approved by the responsible institution.")}
+</p>
             </div>
           </>
         )}
         <button className="button primary full" onClick={onClose}>
-          {view === "menu" ? "Done" : "Close guide"}
+          {view === "menu" ? t("Done") : t("Close guide")}
         </button>
       </article>
     </div>
@@ -2367,33 +2351,33 @@ function ProfileModal({ onClose }: { onClose: () => void }) {
         aria-labelledby="profile-title"
         onClick={(event) => event.stopPropagation()}
       >
-        <button className="modal-close" onClick={onClose} aria-label="Close profile">
+        <button className="modal-close" onClick={onClose} aria-label={t("Close profile")}>
           <Icon name="close" />
         </button>
-        <span className="profile-avatar-large">AM</span>
-        <h2 id="profile-title">Alex Mendoza</h2>
-        <p>RHU Health Worker · Davao Region</p>
+        <span className="profile-avatar-large">{t("AM")}</span>
+        <h2 id="profile-title">{t("Alex Mendoza")}</h2>
+        <p>{t("RHU Health Worker · Davao Region")}</p>
         <div className="profile-details">
           <div>
-            <small>Preferred language</small>
-            <strong>English</strong>
+            <small>{t("Preferred language")}</small>
+            <strong>{t("English")}</strong>
           </div>
           <div>
-            <small>Local case storage</small>
-            <strong>{loadCases().length} of {CASE_LIMIT} cases</strong>
+            <small>{t("Local case storage")}</small>
+            <strong>{tr(loadCases().length)}{" "}{t("of")}{" "}{tr(CASE_LIMIT)}{" "}{t("cases")}</strong>
           </div>
           <div>
-            <small>Offline model</small>
-            <strong className="ready-text">Ready</strong>
+            <small>{t("Offline model")}</small>
+            <strong className="ready-text">{t("Ready")}</strong>
           </div>
         </div>
         <div className="modal-caution">
           <Icon name="lock" />
-          <p>This prototype stores preferences and draft progress only on this device.</p>
+          <p>{t("This prototype stores preferences and draft progress only on this device.")}</p>
         </div>
         <button className="button primary full" onClick={onClose}>
-          Done
-        </button>
+{t("Done")}
+</button>
       </article>
     </div>
   );
@@ -2406,7 +2390,11 @@ export default function App() {
   const [accessibilityOpen, setAccessibilityOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
-  const [language, setLanguage] = useState<Language>("en");
+  const [language, setLanguage] = useState<Language>(() => {
+    const saved = localStorage.getItem("dermxplain-language");
+    return saved === "ceb" || saved === "fil" ? saved : "en";
+  });
+  setLang(language); // module-level translator follows the chosen language on every render
   const [prefs, setPrefs] = useState({
     largeText: false,
     highContrast: false,
@@ -2452,7 +2440,7 @@ export default function App() {
       )}
       {page === "history" && <HistoryPage onStart={() => go("assessment")} />}
       {page === "guide" && <GuidePage onStart={() => go("assessment")} />}
-      <nav className="mobile-nav" aria-label="Mobile navigation">
+      <nav className="mobile-nav" aria-label={t("Mobile navigation")}>
         {nav.map((item, index) => (
           <button
             key={item.id}
@@ -2461,7 +2449,7 @@ export default function App() {
             aria-current={page === item.id ? "page" : undefined}
           >
             <Icon name={item.icon} />
-            <span>{localized[language].short[index]}</span>
+            <span>{tr(localized[language].short[index])}</span>
           </button>
         ))}
       </nav>
