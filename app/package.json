@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node test/parity.test.mjs test/parity.json"
+    "test": "node test/parity.test.mjs test/parity.json",
+    "phone": "vite build && vite preview --host"
   },
   "dependencies": {
     "@fontsource/manrope": "^5.1.0",
