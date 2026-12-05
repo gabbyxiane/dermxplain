@@ -3818,5 +3818,5 @@ h3 {
 @media (max-width: 760px) { .app-status { bottom: 84px; } }
 
 /* header logo: the full lockup (shield + wordmark), sized by height */
-.brand-logo { height: 44px; width: auto; display: block; }
-@media (max-width: 760px) { .brand-logo { height: 34px; } }
+.brand-logo { height: 34px; width: auto; display: block; }
+@media (max-width: 760px) { .brand-logo { height: 28px; } }
