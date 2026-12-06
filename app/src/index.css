@@ -3820,3 +3820,26 @@ h3 {
 /* header logo: the full lockup (shield + wordmark), sized by height */
 .brand-logo { height: 32px; width: auto; display: block; }
 @media (max-width: 760px) { .brand-logo { height: 26px; } }
+
+/* ---- Longer Cebuano / Filipino labels: keep layouts intact in every language ---- */
+.page-intro > .button,
+.page-intro > *:last-child .button,
+.card-actions .button,
+.category-tabs button,
+.toolbar-select select {
+  white-space: nowrap;
+}
+.page-intro > *:last-child { flex-shrink: 0; }
+.card-actions { flex-wrap: wrap; }
+.category-tabs button { flex-shrink: 0; }
+.history-toolbar > * { min-width: 0; }
+.toolbar-select select { min-width: 0; width: 100%; text-overflow: ellipsis; }
+@media (max-width: 760px) {
+  .card-actions .button { flex: 1 1 auto; }
+  .context-form .card-actions { display: flex; }
+  .category-tabs { flex-wrap: wrap; overflow: visible; }
+}
+@media (max-width: 440px) {
+  .history-toolbar { grid-template-columns: 1fr; }
+}
+.review-grid > *, .result-layout > *, .context-form { min-width: 0; }
