@@ -1575,7 +1575,7 @@ function ModelInfoModal({ onClose }: { onClose: () => void }) {
         <div className="model-facts">
           <div>
             <small>{t("Classification model")}</small>
-            <strong>{t("MobileNetV3-Large · v1.0 (fp16)")}</strong>
+            <strong>{t("MobileNetV3-Large · v3.0 (fp16)")}</strong>
           </div>
           <div>
             <small>{t("Visual explanation")}</small>
